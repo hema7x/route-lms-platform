@@ -32,7 +32,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Not transactional: the cache changes only when a transaction commits. The data is deleted afterwards. */
-@SpringBootTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
+@SpringBootTest
 class CourseCacheTests {
 
     @TestConfiguration

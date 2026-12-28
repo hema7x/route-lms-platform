@@ -1,0 +1,9 @@
+# Added to the main application.yml in every test, so tests share one application context.
+spring:
+  jpa:
+    properties:
+      hibernate:
+        generate_statistics: true
+logging:
+  level:
+    org.hibernate.session.metrics: warn

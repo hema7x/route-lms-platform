@@ -16,7 +16,6 @@ import com.route.lms.course.entity.Lesson;
 import com.route.lms.course.repository.CourseRepository;
 import com.route.lms.course.repository.CourseSpecifications;
 import com.route.lms.course.repository.LessonRepository;
-import com.route.lms.user.entity.Role;
 import com.route.lms.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
@@ -102,7 +101,7 @@ public class CourseService {
     /** A draft is visible only to its instructor and admins. For others it does not exist. */
     public CourseDetailsResponse details(Long id, AuthenticatedUser user) {
         CourseDetailsResponse course = reader.load(id);
-        if (course.status() == CourseStatus.DRAFT && !mayManage(course.instructorId(), user)) {
+        if (course.status() == CourseStatus.DRAFT && !user.canManageCourseOf(course.instructorId())) {
             throw CourseReader.notFound();
         }
         return course;
@@ -174,14 +173,10 @@ public class CourseService {
 
     private Course findOwned(Long id, AuthenticatedUser user) {
         Course course = courses.findById(id).orElseThrow(CourseReader::notFound);
-        if (!mayManage(course.getInstructor().getId(), user)) {
+        if (!user.canManageCourseOf(course.getInstructor().getId())) {
             throw new AccessDeniedException("Not the instructor of course " + id);
         }
         return course;
-    }
-
-    private static boolean mayManage(Long instructorId, AuthenticatedUser user) {
-        return user.role() == Role.ADMIN || instructorId.equals(user.id());
     }
 
     private static ApiException duplicateOrder() {
