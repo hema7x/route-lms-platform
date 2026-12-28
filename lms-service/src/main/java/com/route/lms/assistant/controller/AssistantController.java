@@ -2,9 +2,10 @@ package com.route.lms.assistant.controller;
 
 import com.route.lms.assistant.dto.AskRequest;
 import com.route.lms.assistant.dto.AskResponse;
+import com.route.lms.assistant.dto.CourseAnswerResponse;
 import com.route.lms.assistant.dto.DraftSummaryResponse;
 import com.route.lms.assistant.service.FeedbackDraftService;
-import com.route.lms.assistant.service.LessonQuestionService;
+import com.route.lms.assistant.service.QuestionService;
 import com.route.lms.common.security.AuthenticatedUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,14 +22,21 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class AssistantController {
 
-    private final LessonQuestionService questionService;
+    private final QuestionService questionService;
     private final FeedbackDraftService draftService;
 
     @PostMapping("/lessons/{id}/ask")
     @PreAuthorize("hasRole('STUDENT')")
     public AskResponse ask(@PathVariable Long id, @Valid @RequestBody AskRequest request,
                            @AuthenticationPrincipal AuthenticatedUser user) {
-        return questionService.ask(id, request.question(), user.id());
+        return questionService.askLesson(id, request.question(), user.id());
+    }
+
+    @PostMapping("/courses/{id}/ask")
+    @PreAuthorize("hasRole('STUDENT')")
+    public CourseAnswerResponse askCourse(@PathVariable Long id, @Valid @RequestBody AskRequest request,
+                                          @AuthenticationPrincipal AuthenticatedUser user) {
+        return questionService.askCourse(id, request.question(), user.id());
     }
 
     @PostMapping("/assignments/{id}/ai-feedback")

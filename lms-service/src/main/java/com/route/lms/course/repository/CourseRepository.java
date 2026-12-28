@@ -1,6 +1,7 @@
 package com.route.lms.course.repository;
 
 import com.route.lms.course.entity.Course;
+import com.route.lms.course.entity.CourseStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -20,4 +21,6 @@ public interface CourseRepository extends JpaRepository<Course, Long>, JpaSpecif
     @Override
     @EntityGraph(attributePaths = "instructor")
     Page<Course> findAll(Specification<Course> specification, Pageable pageable);
+
+    boolean existsByIdAndStatusNot(Long id, CourseStatus status);
 }

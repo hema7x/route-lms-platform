@@ -59,6 +59,9 @@ No test calls Gemini: the `assistant-service` tests use a small fake server.
 
 ![ERD](docs/erd.png)
 
+Not in the diagram: `lesson_chunks`, which holds the lesson parts and their vectors for the AI search. It has a foreign
+key to `lessons`.
+
 ## Endpoints
 
 | Method | Path | Role | Description |
@@ -92,6 +95,7 @@ No test calls Gemini: the `assistant-service` tests use a small fake server.
 | GET | `/api/v1/cohorts/{id}/leaderboard` | the cohort's students, its instructor, ADMIN | Top 10 by final grade. Empty until the cohort is closed |
 | GET | `/api/v1/admin/reports/cohorts?minEnrollments=5` | ADMIN | Enrolled, passed and average grade per cohort |
 | POST | `/api/v1/lessons/{id}/ask` | STUDENT enrolled in the course | Ask the AI about a lesson, at most 10 times an hour (then 429) |
+| POST | `/api/v1/courses/{id}/ask` | STUDENT enrolled in the course | Ask the AI about the whole course. Shares the hourly limit with the lesson questions |
 | POST | `/api/v1/assignments/{id}/ai-feedback` | the course's instructor | Draft AI feedback for every ungraded submission. Returns `total`, `succeeded` and `failed` |
 
 ## AI assistant
@@ -169,3 +173,9 @@ SQL and could return the password hashes of every user. That is SQL injection.
   only logged. With Docker Compose, MailHog shows every email at http://localhost:8025.
 - **Testcontainers.** Every `@SpringBootTest` of `lms-service` runs against real Oracle and Redis containers, on a
   developer machine and in GitHub Actions. They use the same images as `docker-compose.yml`.
+- **Course-wide AI answers.** `POST /api/v1/courses/{id}/ask` answers from all lessons of a course. At the first
+  question the lessons are split into parts of at most 1000 characters, embedded with `gemini-embedding-2` and stored
+  in a `VECTOR(768, FLOAT32)` column. Each question is embedded too, and Oracle returns the 5 closest parts with
+  `VECTOR_DISTANCE(..., COSINE)`. Only those go to the model, and the response names their lessons in `sources`. New
+  lessons are added at the next question. After a change of the embedding model the lessons are embedded again,
+  because vectors of two models cannot be compared.

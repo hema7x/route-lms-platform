@@ -2,6 +2,8 @@ package com.route.lms.assistant;
 
 import com.jayway.jsonpath.JsonPath;
 import com.route.lms.assistant.client.AssistantClient;
+import com.route.lms.assistant.client.Embeddings;
+import com.route.lms.assistant.dao.LessonChunk;
 import com.route.lms.common.config.AssistantProperties;
 import com.route.lms.common.error.ApiException;
 import com.sun.net.httpserver.HttpServer;
@@ -16,6 +18,7 @@ import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.Executors;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,12 +33,14 @@ class AssistantClientTests {
     private volatile Duration bodyDelay = Duration.ZERO;
     private volatile String receivedKey;
     private volatile String receivedBody;
+    private volatile String receivedPath;
 
     @BeforeEach
     void start() throws IOException {
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
-        server.createContext("/internal/assist", exchange -> {
+        server.createContext("/internal/", exchange -> {
+            receivedPath = exchange.getRequestURI().getPath();
             receivedKey = exchange.getRequestHeaders().getFirst("X-Internal-Key");
             receivedBody = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
@@ -66,6 +71,25 @@ class AssistantClientTests {
         assertThat(receivedKey).isEqualTo("the-key");
         assertThat(JsonPath.<String>read(receivedBody, "$.type")).isEqualTo("LESSON_QUESTION");
         assertThat(JsonPath.<String>read(receivedBody, "$.question")).isEqualTo("س؟");
+    }
+
+    @Test
+    void readsTheVectors() {
+        body = "{\"model\":\"m\",\"vectors\":[[0.5,-1],[0.25,2]]}";
+        Embeddings embeddings = client.embed(List.of("a", "b"));
+        assertThat(receivedPath).isEqualTo("/internal/embed");
+        assertThat(JsonPath.<List<String>>read(receivedBody, "$.texts")).containsExactly("a", "b");
+        assertThat(embeddings.model()).isEqualTo("m");
+        assertThat(embeddings.vectors()).containsExactly(new float[]{0.5f, -1}, new float[]{0.25f, 2});
+    }
+
+    @Test
+    void sendsTheExcerptsOfACourse() {
+        client.answerCourseQuestion(List.of(new LessonChunk(1L, "T", 0, "C")), "Q");
+        assertThat(receivedPath).isEqualTo("/internal/assist");
+        assertThat(JsonPath.<String>read(receivedBody, "$.type")).isEqualTo("COURSE_QUESTION");
+        assertThat(JsonPath.<String>read(receivedBody, "$.excerpts[0].lessonTitle")).isEqualTo("T");
+        assertThat(JsonPath.<String>read(receivedBody, "$.excerpts[0].content")).isEqualTo("C");
     }
 
     @Test

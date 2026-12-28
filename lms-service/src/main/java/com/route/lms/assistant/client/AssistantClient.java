@@ -1,5 +1,6 @@
 package com.route.lms.assistant.client;
 
+import com.route.lms.assistant.dao.LessonChunk;
 import com.route.lms.common.config.AssistantProperties;
 import com.route.lms.common.error.ApiException;
 import lombok.extern.slf4j.Slf4j;
@@ -13,6 +14,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -26,7 +28,6 @@ public class AssistantClient {
 
     private final AssistantProperties properties;
     private final JsonMapper json;
-    private final URI endpoint;
     private final HttpClient http = HttpClient.newBuilder()
             .version(HttpClient.Version.HTTP_1_1)
             .connectTimeout(Duration.ofSeconds(2))
@@ -35,21 +36,35 @@ public class AssistantClient {
     public AssistantClient(AssistantProperties properties, JsonMapper json) {
         this.properties = properties;
         this.json = json;
-        this.endpoint = URI.create(properties.url() + "/internal/assist");
     }
 
     public String answerQuestion(String lessonTitle, String lessonContent, String question) {
-        return send(Map.of("type", "LESSON_QUESTION", "lessonTitle", lessonTitle, "lessonContent", lessonContent,
+        return assist(Map.of("type", "LESSON_QUESTION", "lessonTitle", lessonTitle, "lessonContent", lessonContent,
                 "question", question), properties.questionTimeout());
     }
 
+    public String answerCourseQuestion(List<LessonChunk> excerpts, String question) {
+        return assist(Map.of("type", "COURSE_QUESTION", "question", question, "excerpts", excerpts.stream()
+                .map(chunk -> Map.of("lessonTitle", chunk.lessonTitle(), "content", chunk.content())).toList()),
+                properties.questionTimeout());
+    }
+
     public String draftFeedback(String assignmentDescription, int maxScore, String submission) {
-        return send(Map.of("type", "FEEDBACK_DRAFT", "assignmentDescription", assignmentDescription,
+        return assist(Map.of("type", "FEEDBACK_DRAFT", "assignmentDescription", assignmentDescription,
                 "maxScore", maxScore, "submission", submission), properties.draftTimeout());
     }
 
-    private String send(Map<String, Object> body, Duration timeout) {
-        HttpRequest request = HttpRequest.newBuilder(endpoint)
+    /** At most 100 texts. */
+    public Embeddings embed(List<String> texts) {
+        return send("/internal/embed", Map.of("texts", texts), properties.questionTimeout(), Embeddings.class);
+    }
+
+    private String assist(Map<String, Object> body, Duration timeout) {
+        return send("/internal/assist", body, timeout, Answer.class).text();
+    }
+
+    private <T> T send(String path, Map<String, Object> body, Duration timeout, Class<T> answerType) {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(properties.url() + path))
                 .header("Content-Type", "application/json")
                 .header("X-Internal-Key", properties.internalKey())
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)))
@@ -61,7 +76,7 @@ public class AssistantClient {
             if (response.statusCode() != 200) {
                 throw unavailable("status " + response.statusCode());
             }
-            return json.readValue(response.body(), Answer.class).text();
+            return json.readValue(response.body(), answerType);
         } catch (TimeoutException e) {
             call.cancel(true);
             throw unavailable("no answer within " + timeout.toSeconds() + " seconds");

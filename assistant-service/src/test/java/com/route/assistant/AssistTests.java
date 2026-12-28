@@ -18,6 +18,7 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -26,7 +27,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Runs the whole service against a small HTTP server that answers like Gemini. */
 @SpringBootTest(properties = {"app.internal-key=test-key", "spring.ai.model.chat=google-genai",
-        "spring.ai.google.genai.api-key=test-gemini-key", "spring.ai.google.genai.chat.model=test-model"})
+        "spring.ai.google.genai.api-key=test-gemini-key", "spring.ai.google.genai.chat.model=test-model",
+        "spring.ai.google.genai.embedding.text.model=test-embedding-model"})
 @AutoConfigureMockMvc
 class AssistTests {
 
@@ -37,6 +39,7 @@ class AssistTests {
 
     private static volatile int modelStatus;
     private static volatile String modelAnswer;
+    private static volatile String modelVectors;
     private static volatile String modelRequest;
     private static volatile String modelPath;
     private static volatile String modelKey;
@@ -68,6 +71,35 @@ class AssistTests {
         assertThat(JsonPath.<String>read(modelRequest, "$.systemInstruction.parts[0].text")).contains("only the text inside <lesson>");
         assertThat(JsonPath.<String>read(modelRequest, "$.contents[0].parts[0].text"))
                 .contains("class A { int x; } uses {braces} 100%", "What is a class?");
+    }
+
+    @Test
+    void answersACourseQuestionFromTheExcerpts() throws Exception {
+        send("test-key", """
+                {"type":"COURSE_QUESTION","question":"What is a class?","excerpts":[
+                 {"lessonTitle":"Classes","content":"A class is a blueprint."},
+                 {"lessonTitle":"Maps","content":"100% {pairs}"}]}""").andExpect(status().isOk());
+        assertThat(JsonPath.<String>read(modelRequest, "$.contents[0].parts[0].text"))
+                .contains("<excerpt lesson=\"Classes\">\nA class is a blueprint.\n</excerpt>", "100% {pairs}",
+                        "What is a class?");
+        send("test-key", "{\"type\":\"COURSE_QUESTION\",\"question\":\"q\",\"excerpts\":[]}")
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void embedsTexts() throws Exception {
+        String texts = "{\"texts\":[\"one\",\"two\"]}";
+        modelVectors = "{\"embeddings\":[{\"values\":[0.5,1]},{\"values\":[0.25,2]}]}";
+        send("/internal/embed", "test-key", texts).andExpect(status().isOk())
+                .andExpect(jsonPath("$.model").value("test-embedding-model"))
+                .andExpect(jsonPath("$.vectors[0][0]").value(0.5)).andExpect(jsonPath("$.vectors[1][1]").value(2.0));
+        assertThat(modelPath).isEqualTo("/v1beta/models/test-embedding-model:batchEmbedContents");
+        assertThat(JsonPath.<List<Integer>>read(modelRequest, "$..outputDimensionality")).containsOnly(768);
+
+        modelVectors = "{\"embeddings\":[{\"values\":[0.5,1]}]}";
+        send("/internal/embed", "test-key", texts).andExpect(status().isServiceUnavailable());
+        send("/internal/embed", "test-key", "{\"texts\":[]}").andExpect(status().isBadRequest());
+        send("/internal/embed", null, texts).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -104,7 +136,11 @@ class AssistTests {
     }
 
     private ResultActions send(String key, String json) throws Exception {
-        var request = post("/internal/assist").contentType(MediaType.APPLICATION_JSON).content(json);
+        return send("/internal/assist", key, json);
+    }
+
+    private ResultActions send(String path, String key, String json) throws Exception {
+        var request = post(path).contentType(MediaType.APPLICATION_JSON).content(json);
         if (key != null) {
             request.header("X-Internal-Key", key);
         }
@@ -118,10 +154,10 @@ class AssistTests {
                 modelPath = exchange.getRequestURI().getPath();
                 modelKey = exchange.getRequestHeaders().getFirst("x-goog-api-key");
                 modelRequest = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-                byte[] body = """
+                String answer = modelPath.endsWith("mbedContents") ? modelVectors : """
                         {"candidates":[{"index":0,"finishReason":"STOP",
-                         "content":{"role":"model","parts":[{"text":"%s"}]}}]}""".formatted(modelAnswer)
-                        .getBytes(StandardCharsets.UTF_8);
+                         "content":{"role":"model","parts":[{"text":"%s"}]}}]}""".formatted(modelAnswer);
+                byte[] body = answer.getBytes(StandardCharsets.UTF_8);
                 exchange.getResponseHeaders().add("Content-Type", "application/json");
                 exchange.sendResponseHeaders(modelStatus, body.length);
                 exchange.getResponseBody().write(body);

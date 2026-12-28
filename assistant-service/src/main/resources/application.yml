@@ -8,13 +8,17 @@ spring:
     import:
       - optional:file:.env[.properties]
       - optional:file:../.env[.properties]
+  autoconfigure:
+    # GeminiConfig creates this connection. The original one fails without a Google key, also when Ollama is used.
+    exclude: org.springframework.ai.model.google.genai.autoconfigure.embedding.GoogleGenAiEmbeddingConnectionAutoConfiguration
   ai:
     model:
       # Which AI provider answers: google-genai (Gemini) or ollama (a local model, no key needed).
       chat: ${ASSISTANT_PROVIDER:google-genai}
-      # Only chat is used. Without these lines the starters would also create their other models.
-      embedding: none
-      embedding.text: none
+      # Turns text into vectors, with the same provider. Gemini reads the second line, Ollama the first.
+      embedding: ${ASSISTANT_PROVIDER:google-genai}
+      embedding.text: ${ASSISTANT_PROVIDER:google-genai}
+      # Not used. Without these lines the starters would also create their other models.
       embedding.multimodal: none
       image: none
       moderation: none
@@ -29,6 +33,10 @@ spring:
           # Low, because answers must stay close to the given text.
           temperature: 0.2
           max-output-tokens: 2048
+        embedding.text:
+          model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-2}
+          # The size of the column lesson_chunks.embedding in lms-service.
+          dimensions: 768
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
       chat:
@@ -37,6 +45,9 @@ spring:
         # Room for a long lesson. Ollama silently cuts off what does not fit.
         num-ctx: 8192
         num-predict: 600
+      embedding:
+        # Must also return 768 numbers.
+        model: ${OLLAMA_EMBEDDING_MODEL:nomic-embed-text}
     retry:
       # lms-service stops waiting after its own timeout, so retries here would only waste the quota.
       max-attempts: 1

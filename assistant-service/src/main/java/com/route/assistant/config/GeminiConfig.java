@@ -3,6 +3,7 @@ package com.route.assistant.config;
 import com.google.genai.Client;
 import com.google.genai.types.HttpOptions;
 import com.google.genai.types.HttpRetryOptions;
+import org.springframework.ai.google.genai.embedding.GoogleGenAiEmbeddingConnectionDetails;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -30,5 +31,10 @@ public class GeminiConfig {
             http.baseUrl(baseUrl);
         }
         return Client.builder().apiKey(apiKey).httpOptions(http.build()).build();
+    }
+
+    @Bean
+    GoogleGenAiEmbeddingConnectionDetails embeddingConnection(Client client) {
+        return GoogleGenAiEmbeddingConnectionDetails.builder().genAiClient(client).build();
     }
 }
