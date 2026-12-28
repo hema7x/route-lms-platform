@@ -66,6 +66,12 @@ start their own Redis server.
 | POST | `/api/v1/courses/{id}/lessons` | the course's instructor, ADMIN | Add a lesson |
 | PATCH | `/api/v1/courses/{id}/publish` | the course's instructor, ADMIN | Publish a draft that has a lesson |
 | PATCH | `/api/v1/courses/{id}/archive` | the course's instructor, ADMIN | Archive a published course |
+| POST | `/api/v1/admin/cohorts` | ADMIN | Open a cohort of a published course |
+| PATCH | `/api/v1/admin/cohorts/{id}/status` | ADMIN | Start a cohort (`IN_PROGRESS`) or cancel it (`CANCELLED`) |
+| GET | `/api/v1/admin/cohorts/{id}/enrollments` | the course's instructor, ADMIN | Students of the cohort, in pages, without those who withdrew |
+| POST | `/api/v1/cohorts/{id}/enrollments` | STUDENT | Enroll in an open cohort |
+| DELETE | `/api/v1/enrollments/{id}` | the enrolled student | Withdraw, which frees the seat |
+| GET | `/api/v1/enrollments/me` | STUDENT | My enrollments with progress |
 
 ## Course details: from four queries to one
 
