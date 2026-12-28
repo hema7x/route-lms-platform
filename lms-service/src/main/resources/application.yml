@@ -37,5 +37,13 @@ app:
     secret: ${LMS_JWT_SECRET}
     access-token-ttl: 15m
     refresh-token-ttl: 7d
+  assistant:
+    url: ${ASSISTANT_URL:http://localhost:8081}
+    internal-key: ${ASSISTANT_INTERNAL_KEY}
+    question-timeout: 20s
+    # Longer, because up to 5 drafts share the model.
+    draft-timeout: 90s
+    questions-per-hour: 10
+    parallel-drafts: 5
   cors:
     allowed-origin: ${LMS_CORS_ORIGIN:http://localhost:3000}

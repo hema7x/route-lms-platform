@@ -9,6 +9,9 @@ import java.util.Optional;
 
 public interface AssignmentRepository extends JpaRepository<Assignment, Long> {
 
+    @EntityGraph(attributePaths = "cohort.course")
+    Optional<Assignment> findWithCourseById(Long id);
+
     List<Assignment> findByCohortId(Long cohortId);
 
     @EntityGraph(attributePaths = "cohort")
