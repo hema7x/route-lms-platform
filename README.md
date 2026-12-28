@@ -77,6 +77,10 @@ start their own Redis server.
 | POST | `/api/v1/assignments/{id}/submissions` | STUDENT with an active enrollment | Submit once. Late work follows the assignment's late policy |
 | GET | `/api/v1/submissions/{id}` | its student, the course's instructor, ADMIN | View a submission. Everyone else gets 404 |
 | PUT | `/api/v1/submissions/{id}/grade` | the course's instructor | Grade it, or correct the grade until the cohort ends |
+| POST | `/api/v1/admin/cohorts/{id}/close` | ADMIN | Compute the final grades, issue certificates from grade 60, and complete the cohort |
+| GET | `/api/v1/certificates/verify/{code}` | public | Check a certificate |
+| GET | `/api/v1/cohorts/{id}/leaderboard` | the cohort's students, its instructor, ADMIN | Top 10 by final grade. Empty until the cohort is closed |
+| GET | `/api/v1/admin/reports/cohorts?minEnrollments=5` | ADMIN | Enrolled, passed and average grade per cohort |
 
 ## Course details: from four queries to one
 
@@ -112,3 +116,10 @@ select c1_0.id,c1_0.created_at,c1_0.description,c1_0.instructor_id,i1_0.id,i1_0.
 ```
 
 Second call: no SQL at all. `CourseCacheTests` checks this against a real Redis server.
+
+## Why the report never joins strings into SQL
+
+`CohortReportDao` sends the SQL with a `?` and the value separately, so the database treats the value only as
+data. If the SQL were built as `"... HAVING SUM(enrolled_count) >= " + value`, the text of the caller would become
+part of the command. A value such as `0 UNION SELECT id, email, password, 0, 0, 0 FROM users` would then run as
+SQL and could return the password hashes of every user. That is SQL injection.

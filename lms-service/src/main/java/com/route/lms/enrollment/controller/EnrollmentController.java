@@ -4,10 +4,12 @@ import com.route.lms.common.dto.PageQuery;
 import com.route.lms.common.dto.PageResponse;
 import com.route.lms.common.security.AuthenticatedUser;
 import com.route.lms.enrollment.dto.EnrollmentResponse;
+import com.route.lms.enrollment.dto.LeaderboardEntry;
 import com.route.lms.enrollment.dto.LessonProgressResponse;
 import com.route.lms.enrollment.dto.MyEnrollmentResponse;
 import com.route.lms.enrollment.dto.RosterEntryResponse;
 import com.route.lms.enrollment.service.EnrollmentService;
+import com.route.lms.enrollment.service.LeaderboardService;
 import com.route.lms.enrollment.service.LessonProgressService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +34,7 @@ public class EnrollmentController {
 
     private final EnrollmentService enrollmentService;
     private final LessonProgressService lessonProgressService;
+    private final LeaderboardService leaderboardService;
 
     @PostMapping("/cohorts/{id}/enrollments")
     @ResponseStatus(HttpStatus.CREATED)
@@ -58,6 +61,12 @@ public class EnrollmentController {
     @PreAuthorize("hasRole('STUDENT')")
     public List<MyEnrollmentResponse> mine(@AuthenticationPrincipal AuthenticatedUser user) {
         return enrollmentService.mine(user.id());
+    }
+
+    @GetMapping("/cohorts/{id}/leaderboard")
+    public List<LeaderboardEntry> leaderboard(@PathVariable Long id,
+                                              @AuthenticationPrincipal AuthenticatedUser user) {
+        return leaderboardService.top(id, user);
     }
 
     @GetMapping("/admin/cohorts/{id}/enrollments")

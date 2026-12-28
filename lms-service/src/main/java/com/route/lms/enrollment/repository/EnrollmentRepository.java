@@ -20,6 +20,14 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
 
     boolean existsByStudentIdAndCohortCourseIdAndStatus(Long studentId, Long courseId, EnrollmentStatus status);
 
+    boolean existsByStudentIdAndCohortIdAndStatusNot(Long studentId, Long cohortId, EnrollmentStatus status);
+
+    @EntityGraph(attributePaths = "student")
+    List<Enrollment> findByCohortIdAndStatus(Long cohortId, EnrollmentStatus status);
+
+    @EntityGraph(attributePaths = "student")
+    List<Enrollment> findByCohortIdAndFinalGradeIsNotNull(Long cohortId);
+
     long countByCohortIdAndStatus(Long cohortId, EnrollmentStatus status);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
