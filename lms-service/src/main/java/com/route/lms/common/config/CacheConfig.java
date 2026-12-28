@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
 import org.springframework.data.redis.cache.RedisCacheManager;
+import org.springframework.data.redis.cache.RedisCacheWriter;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.serializer.JacksonJsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext.SerializationPair;
@@ -28,7 +29,9 @@ public class CacheConfig implements CachingConfigurer {
                 .disableCachingNullValues()
                 .serializeValuesWith(SerializationPair.fromSerializer(
                         new JacksonJsonRedisSerializer<>(CourseDetailsResponse.class)));
-        return RedisCacheManager.builder(connectionFactory)
+        // By default Redis is written in the background, so a read right after a change could still get the old course.
+        RedisCacheWriter writer = RedisCacheWriter.create(connectionFactory, config -> config.immediateWrites());
+        return RedisCacheManager.builder(writer)
                 .withCacheConfiguration(COURSES, courses)
                 .disableCreateOnMissingCache()
                 // Evict after the commit. Earlier, another request could cache the old course again.

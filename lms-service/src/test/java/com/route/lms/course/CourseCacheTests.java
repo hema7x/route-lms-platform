@@ -17,6 +17,7 @@ import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -66,7 +67,8 @@ class CourseCacheTests {
         assertThat(redis.getExpire("courses::" + id)).isBetween(590L, 600L);
     }
 
-    @Test
+    /** Repeated, because a removal in the background would fail only sometimes. */
+    @RepeatedTest(20)
     void everyChangeRemovesTheCachedCourse() {
         assertThat(courseService.details(id, user).lessons()).hasSize(1);
         courseService.addLesson(id, new LessonRequest("L2", "text", 2, 5), user);
