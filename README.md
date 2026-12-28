@@ -6,15 +6,16 @@ Backend of a learning platform: courses, cohorts, enrollment, grading and certif
 |---|---|---|
 | `lms-service` | 8080 | All business features |
 | `assistant-service` | 8081 | AI assistant. Only `lms-service` calls it |
+| `gateway-service` | 8082 | The single entry point. With Docker Compose it is on port 8080 |
 
-The root `pom.xml` only builds both services together.
+The root `pom.xml` only builds the services together.
 
 ## Run everything with Docker
 
 1. Copy `.env.example` to `.env` and fill in the empty values.
 2. Run `docker compose up --build` and open http://localhost:8080/swagger-ui.html.
 
-This starts Oracle, Redis and both services. The first start downloads several gigabytes. Only port 8080 is open.
+This starts Oracle, Redis, MailHog and the three services. The first start downloads several gigabytes. Only port 8080 is open.
 The data stays in Docker volumes; `docker compose down -v` deletes it.
 
 ## Run it without Docker
@@ -156,7 +157,13 @@ SQL and could return the password hashes of every user. That is SQL injection.
 
 ## Bonus tasks
 
+- **API gateway.** `gateway-service` (Spring Cloud Gateway) sends `/api/**` and the Swagger pages to `lms-service`.
+  In Docker it is the only service with an open port, so `assistant-service` cannot be reached from outside. When
+  `lms-service` is down the answer is 503 `LMS_UNAVAILABLE`.
 - **Last-seat protection.** Enrolling raises the `@Version` of the cohort, so of all enrollments that run at the same
   moment only one can commit. The others run once more with the new seat count. If that second try also loses, the
   answer is 409 `CONCURRENT_CHANGE`. `LastSeatTests` starts 10 enrollments at once for one free seat, and exactly 1
   succeeds. Without the version all 10 did.
+- **Email notifications.** A student gets an email after enrolling, and one with the certificate code and its
+  verification link after passing. Emails are sent after the commit, on another thread. A mail server that is down is
+  only logged. With Docker Compose, MailHog shows every email at http://localhost:8025.

@@ -21,6 +21,18 @@ spring:
       timeout: 500ms
       repositories:
         enabled: false
+  mail:
+    # MailHog by default. A real server also needs the user name and password.
+    host: ${LMS_MAIL_HOST:localhost}
+    port: ${LMS_MAIL_PORT:1025}
+    username: ${LMS_MAIL_USERNAME:}
+    password: ${LMS_MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${LMS_MAIL_AUTH:false}
+      mail.smtp.starttls.enable: ${LMS_MAIL_AUTH:false}
+      mail.smtp.connectiontimeout: 3000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
   sql:
     init:
       mode: always
@@ -31,12 +43,18 @@ spring:
 
 server:
   port: 8080
+  # Uses the public address that the gateway sends in X-Forwarded-*.
+  forward-headers-strategy: framework
 
 app:
   jwt:
     secret: ${LMS_JWT_SECRET}
     access-token-ttl: 15m
     refresh-token-ttl: 7d
+  # The address people use, for the links in emails.
+  public-url: ${LMS_PUBLIC_URL:http://localhost:8080}
+  mail:
+    from: ${LMS_MAIL_FROM:no-reply@route.test}
   assistant:
     url: ${ASSISTANT_URL:http://localhost:8081}
     internal-key: ${ASSISTANT_INTERNAL_KEY}

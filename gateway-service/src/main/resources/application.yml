@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: gateway-service
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          # Sends X-Forwarded-* to lms-service, so the links it builds hold the public address.
+          trusted-proxies: .*
+          routes:
+            - id: lms-api
+              uri: ${LMS_URL:http://localhost:8080}
+              predicates:
+                - Path=/api/**
+            - id: lms-swagger
+              uri: ${LMS_URL:http://localhost:8080}
+              predicates:
+                - Path=/swagger-ui.html,/swagger-ui/**,/v3/api-docs/**
+  http:
+    clients:
+      connect-timeout: 2s
+      # Long, because drafting AI feedback for a whole assignment is one request.
+      read-timeout: 10m
+      redirects: dont-follow
+
+server:
+  port: 8082

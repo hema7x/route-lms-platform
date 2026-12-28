@@ -1,5 +1,5 @@
 # The whole system: docker compose up --build
-# Secrets come from .env (see .env.example). Only lms-service is reachable from outside.
+# Secrets come from .env (see .env.example). Only gateway-service is reachable from outside.
 name: route-lms
 
 services:
@@ -26,6 +26,13 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
+
+  # Catches every email instead of delivering it. Read them at http://localhost:8025
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    ports:
+      - "127.0.0.1:8025:8025"
     restart: unless-stopped
 
   assistant-service:
@@ -57,18 +64,33 @@ services:
       LMS_JWT_SECRET: ${LMS_JWT_SECRET:?set it in .env}
       LMS_CORS_ORIGIN: ${LMS_CORS_ORIGIN:-http://localhost:3000}
       LMS_SEED_PASSWORD: ${LMS_SEED_PASSWORD:-}
+      LMS_MAIL_HOST: mailhog
+      LMS_MAIL_PORT: 1025
+      LMS_PUBLIC_URL: ${LMS_PUBLIC_URL:-http://localhost:8080}
       ASSISTANT_URL: http://assistant-service:8081
       ASSISTANT_INTERNAL_KEY: ${ASSISTANT_INTERNAL_KEY}
-    ports:
-      - "8080:8080"
     depends_on:
       oracle:
         condition: service_healthy
       redis:
         condition: service_healthy
+      mailhog:
+        condition: service_started
       assistant-service:
         condition: service_started
     mem_limit: 768m
+    restart: unless-stopped
+
+  gateway-service:
+    build: ./gateway-service
+    image: route-lms/gateway-service
+    environment:
+      LMS_URL: http://lms-service:8080
+    ports:
+      - "8080:8082"
+    depends_on:
+      - lms-service
+    mem_limit: 384m
     restart: unless-stopped
 
 volumes:
