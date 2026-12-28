@@ -159,6 +159,40 @@ class CohortAndEnrollmentTests {
     }
 
     @Test
+    void completingALessonTwiceKeepsOneRecord() throws Exception {
+        Enrollment enrollment = enrollment(cohort(course, 5, CohortStatus.IN_PROGRESS), student,
+                EnrollmentStatus.ACTIVE);
+        Long lesson = course.getLessons().iterator().next().getId();
+        String first = complete(enrollment, lesson, studentToken).andExpect(status().isOk())
+                .andExpect(jsonPath("$.progressPercent").value(33)).andReturn().getResponse().getContentAsString();
+        em.clear();
+        int again = JsonPath.read(complete(enrollment, lesson, studentToken).andExpect(status().isOk())
+                .andExpect(jsonPath("$.progressPercent").value(33))
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        assertThat(again).isEqualTo(JsonPath.<Integer>read(first, "$.id"));
+    }
+
+    @Test
+    void lessonsAreCompletedOnlyByTheActiveStudentInARunningCohort() throws Exception {
+        Long lesson = course.getLessons().iterator().next().getId();
+        Enrollment active = enrollment(cohort(course, 5, CohortStatus.IN_PROGRESS), student,
+                EnrollmentStatus.ACTIVE);
+        complete(active, lesson, token(user("Student B", Role.STUDENT))).andExpect(status().isForbidden());
+        complete(active, lesson, admin).andExpect(status().isForbidden());
+        Long foreign = course("Zz Enroll other", CourseStatus.PUBLISHED, null).getLessons().iterator().next().getId();
+        rejected(complete(active, foreign, studentToken), 404, "LESSON_NOT_FOUND");
+        rejected(complete(enrollment(cohort(course, 5, CohortStatus.OPEN), student, EnrollmentStatus.ACTIVE),
+                lesson, studentToken), 409, "COHORT_NOT_IN_PROGRESS");
+        rejected(complete(enrollment(cohort(course, 5, CohortStatus.IN_PROGRESS), student,
+                EnrollmentStatus.WITHDRAWN), lesson, studentToken), 409, "ENROLLMENT_NOT_ACTIVE");
+    }
+
+    private ResultActions complete(Enrollment enrollment, Long lessonId, String token) throws Exception {
+        return call(HttpMethod.POST, "/enrollments/" + enrollment.getId() + "/lessons/" + lessonId + "/complete",
+                token, null);
+    }
+
+    @Test
     void rosterIsForAdminsAndTheCourseInstructor() throws Exception {
         Cohort cohort = cohort(course, 5, CohortStatus.OPEN);
         enrollment(cohort, user("Student C", Role.STUDENT), EnrollmentStatus.ACTIVE);

@@ -4,9 +4,11 @@ import com.route.lms.common.dto.PageQuery;
 import com.route.lms.common.dto.PageResponse;
 import com.route.lms.common.security.AuthenticatedUser;
 import com.route.lms.enrollment.dto.EnrollmentResponse;
+import com.route.lms.enrollment.dto.LessonProgressResponse;
 import com.route.lms.enrollment.dto.MyEnrollmentResponse;
 import com.route.lms.enrollment.dto.RosterEntryResponse;
 import com.route.lms.enrollment.service.EnrollmentService;
+import com.route.lms.enrollment.service.LessonProgressService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -29,6 +31,7 @@ import java.util.List;
 public class EnrollmentController {
 
     private final EnrollmentService enrollmentService;
+    private final LessonProgressService lessonProgressService;
 
     @PostMapping("/cohorts/{id}/enrollments")
     @ResponseStatus(HttpStatus.CREATED)
@@ -42,6 +45,13 @@ public class EnrollmentController {
     @PreAuthorize("hasRole('STUDENT')")
     public void withdraw(@PathVariable Long id, @AuthenticationPrincipal AuthenticatedUser user) {
         enrollmentService.withdraw(id, user.id());
+    }
+
+    @PostMapping("/enrollments/{id}/lessons/{lessonId}/complete")
+    @PreAuthorize("hasRole('STUDENT')")
+    public LessonProgressResponse completeLesson(@PathVariable Long id, @PathVariable Long lessonId,
+                                                 @AuthenticationPrincipal AuthenticatedUser user) {
+        return lessonProgressService.complete(id, lessonId, user.id());
     }
 
     @GetMapping("/enrollments/me")

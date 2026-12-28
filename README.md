@@ -72,6 +72,7 @@ start their own Redis server.
 | POST | `/api/v1/cohorts/{id}/enrollments` | STUDENT | Enroll in an open cohort |
 | DELETE | `/api/v1/enrollments/{id}` | the enrolled student | Withdraw, which frees the seat |
 | GET | `/api/v1/enrollments/me` | STUDENT | My enrollments with progress |
+| POST | `/api/v1/enrollments/{id}/lessons/{lessonId}/complete` | the enrolled student | Complete a lesson. Calling it again returns the same record |
 
 ## Course details: from four queries to one
 
