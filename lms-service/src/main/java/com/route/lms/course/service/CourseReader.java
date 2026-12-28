@@ -10,10 +10,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Loads course details without checking who asks; CourseService does that. A separate class, because
- * {@code @Cacheable} has no effect when a class calls its own method.
- */
 @Service
 @RequiredArgsConstructor
 public class CourseReader {

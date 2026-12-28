@@ -29,17 +29,14 @@ public class CacheConfig implements CachingConfigurer {
                 .disableCachingNullValues()
                 .serializeValuesWith(SerializationPair.fromSerializer(
                         new JacksonJsonRedisSerializer<>(CourseDetailsResponse.class)));
-        // By default Redis is written in the background, so a read right after a change could still get the old course.
         RedisCacheWriter writer = RedisCacheWriter.create(connectionFactory, config -> config.immediateWrites());
         return RedisCacheManager.builder(writer)
                 .withCacheConfiguration(COURSES, courses)
                 .disableCreateOnMissingCache()
-                // Evict after the commit. Earlier, another request could cache the old course again.
                 .transactionAware()
                 .build();
     }
 
-    /** When Redis is down, log it and read from the database instead of failing the request. */
     @Override
     public CacheErrorHandler errorHandler() {
         return new LoggingCacheErrorHandler();

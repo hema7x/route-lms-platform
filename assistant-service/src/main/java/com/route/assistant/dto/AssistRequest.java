@@ -10,7 +10,6 @@ import jakarta.validation.constraints.Positive;
 
 import java.util.List;
 
-/** The kinds of requests. The JSON field "type" says which one it is. */
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
 @JsonSubTypes({
         @JsonSubTypes.Type(value = AssistRequest.LessonQuestion.class, name = "LESSON_QUESTION"),

@@ -30,7 +30,6 @@ public class FeedbackDraftService {
     private final AssignmentRepository assignments;
     private final SubmissionRepository submissions;
     private final AssistantClient assistant;
-    /** Shared by all requests, so two instructors together still make at most this many calls at once. */
     private final Semaphore slots;
 
     public FeedbackDraftService(AssignmentRepository assignments, SubmissionRepository submissions,
@@ -41,7 +40,6 @@ public class FeedbackDraftService {
         this.slots = new Semaphore(properties.parallelDrafts());
     }
 
-    /** Has no transaction: each draft is saved by itself, so one failure does not undo the others. */
     public DraftSummaryResponse draftAll(Long assignmentId, Long instructorId) {
         Assignment assignment = assignments.findWithCourseById(assignmentId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ASSIGNMENT_NOT_FOUND",
@@ -72,7 +70,6 @@ public class FeedbackDraftService {
         return new DraftSummaryResponse(ungraded.size(), succeeded, ungraded.size() - succeeded);
     }
 
-    /** Waiting for a free slot does not count towards the timeout of the call. */
     private String draft(Assignment assignment, Submission submission) throws InterruptedException {
         slots.acquire();
         try {

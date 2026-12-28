@@ -11,7 +11,6 @@ public class FixedPenaltyStrategy implements LatePolicyStrategy {
 
     @Override
     public void checkLateSubmission() {
-        // Accepted. The penalty is applied when the submission is graded.
     }
 
     @Override

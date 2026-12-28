@@ -1,6 +1,5 @@
 app:
   seed:
-    # Password of every seeded user.
     password: ${LMS_SEED_PASSWORD}
 
 logging:

@@ -32,7 +32,6 @@ public class GlobalExceptionHandler {
     ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException e, HttpServletRequest request) {
         List<ErrorResponse.FieldError> fieldErrors = e.getBindingResult().getFieldErrors().stream()
                 .map(error -> new ErrorResponse.FieldError(error.getField(),
-                        // A failed conversion has a default message full of Java class names.
                         error.isBindingFailure() ? "has an invalid value" : error.getDefaultMessage()))
                 .toList();
         return build(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "The request is not valid", request, fieldErrors);
@@ -43,7 +42,6 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, "MALFORMED_REQUEST", "The request could not be read", request, null);
     }
 
-    /** Two requests raced past a check and a database constraint stopped the second one. */
     @ExceptionHandler
     ResponseEntity<ErrorResponse> handleConflict(DataIntegrityViolationException e, HttpServletRequest request) {
         log.warn("Constraint violation on {} {}", request.getMethod(), request.getRequestURI(), e);
@@ -64,7 +62,6 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler
     ResponseEntity<ErrorResponse> handleAuthentication(AuthenticationException e, HttpServletRequest request) {
-        // For example the database went down during login: that is our fault, not a wrong password.
         if (e instanceof AuthenticationServiceException) {
             return handleUnexpected(e, request);
         }
@@ -78,7 +75,6 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler
     ResponseEntity<ErrorResponse> handleUnexpected(Exception e, HttpServletRequest request) {
-        // Spring's own web errors (unknown route, wrong method, ...) already know their status.
         if (e instanceof org.springframework.web.ErrorResponse webError && webError.getStatusCode().is4xxClientError()) {
             HttpStatus status = HttpStatus.valueOf(webError.getStatusCode().value());
             return ResponseEntity.status(status).headers(webError.getHeaders())

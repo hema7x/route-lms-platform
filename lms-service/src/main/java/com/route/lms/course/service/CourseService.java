@@ -66,7 +66,6 @@ public class CourseService {
         try {
             return LessonResponse.from(lessons.saveAndFlush(lesson));
         } catch (DataIntegrityViolationException e) {
-            // Two requests passed the check together; the unique constraint stopped one.
             throw duplicateOrder();
         }
     }
@@ -98,7 +97,6 @@ public class CourseService {
         return save(course);
     }
 
-    /** A draft is visible only to its instructor and admins. For others it does not exist. */
     public CourseDetailsResponse details(Long id, AuthenticatedUser user) {
         CourseDetailsResponse course = reader.load(id);
         if (course.status() == CourseStatus.DRAFT && !user.canManageCourseOf(course.instructorId())) {
@@ -119,7 +117,6 @@ public class CourseService {
         if (StringUtils.hasText(search.tag())) {
             filter = filter.and(CourseSpecifications.hasTag(TagService.normalize(search.tag())));
         }
-        // The id makes the order stable, so no course is repeated or skipped between pages.
         Sort sort = search.sort().equals("title")
                 ? Sort.by(Sort.Order.asc("title").ignoreCase(), Sort.Order.asc("id"))
                 : Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
@@ -142,7 +139,6 @@ public class CourseService {
         Course prerequisite = courses.findById(prerequisiteId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PREREQUISITE_NOT_FOUND",
                         "The prerequisite course does not exist"));
-        // Courses that require each other could never be taken.
         for (Course c = prerequisite; c != null; c = c.getPrerequisite()) {
             if (c.getId().equals(course.getId())) {
                 throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "PREREQUISITE_CYCLE",
@@ -157,7 +153,6 @@ public class CourseService {
         try {
             return CourseDetailsResponse.from(courses.saveAndFlush(course));
         } catch (DataIntegrityViolationException e) {
-            // The title is the only value here that a valid request can repeat.
             throw new ApiException(HttpStatus.CONFLICT, "COURSE_TITLE_EXISTS",
                     "A course named \"" + title + "\" already exists");
         }

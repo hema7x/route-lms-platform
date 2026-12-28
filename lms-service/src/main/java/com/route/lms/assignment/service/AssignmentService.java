@@ -33,7 +33,6 @@ public class AssignmentService {
                 .maxScore(request.maxScore())
                 .dueAt(request.dueAt())
                 .latePolicy(request.latePolicy())
-                // A percentage has no meaning when late work is rejected, so it is not stored.
                 .penaltyPercent(request.latePolicy() == LatePolicy.FIXED_PENALTY ? request.penaltyPercent() : null)
                 .build()));
     }

@@ -22,7 +22,6 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Runs against the real Oracle schema; every test is rolled back. */
 @IntegrationTest
 @Transactional
 class SchemaTests {

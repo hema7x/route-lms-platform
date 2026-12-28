@@ -127,7 +127,6 @@ class AssistantFlowTests {
         Course other = save(Course.builder().title("Zz Other course").description("d").level(CourseLevel.BEGINNER)
                 .status(CourseStatus.PUBLISHED).instructor(teacher).build());
         save(lesson(other, 1, "topic7"));
-        // topicN points in the direction of N * N degrees, so 6 is a little closer to 7 than 8 is.
         when(assistant.embed(any())).thenAnswer(call -> {
             List<String> texts = call.getArgument(0);
             return new Embeddings("test-model", texts.stream().map(AssistantFlowTests::vector).toList());
@@ -141,7 +140,6 @@ class AssistantFlowTests {
                             contains("L topic7", "L topic6", "L topic8", "L topic5", "L topic4")));
         }
 
-        // Two questions, but the lessons were embedded only once.
         verify(assistant, times(2)).embed(List.of("topic7?"));
         verify(assistant, times(3)).embed(any());
     }

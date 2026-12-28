@@ -6,7 +6,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.Map;
 
-/** Picks the strategy of a policy (Factory pattern). */
 @Component
 public class LatePolicyFactory {
 

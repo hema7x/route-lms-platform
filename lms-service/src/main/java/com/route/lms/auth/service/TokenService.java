@@ -23,7 +23,6 @@ import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.HexFormat;
 
-/** Issues access tokens (JWT) and refresh tokens (random text, saved in the database). */
 @Service
 @RequiredArgsConstructor
 public class TokenService {
@@ -49,7 +48,6 @@ public class TokenService {
         return properties.accessTokenTtl().toSeconds();
     }
 
-    /** Only a hash is saved, so someone who reads the table cannot use the tokens in it. */
     public String issueRefreshToken(User user) {
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
@@ -62,7 +60,6 @@ public class TokenService {
         return token;
     }
 
-    /** Unknown, revoked and expired tokens all get the same answer. */
     public User userOfRefreshToken(String token) {
         return refreshTokens.findByToken(hash(token))
                 .filter(saved -> !saved.isRevoked() && saved.getExpiresAt().isAfter(LocalDateTime.now()))

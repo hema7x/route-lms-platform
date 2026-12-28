@@ -18,7 +18,6 @@ public class TagService {
 
     private final TagRepository tags;
 
-    /** Returns the tags with these names and creates the missing ones. */
     @Transactional
     public Set<Tag> findOrCreate(Collection<String> names) {
         Set<String> missing = names.stream().map(TagService::normalize).collect(Collectors.toSet());
@@ -31,7 +30,6 @@ public class TagService {
         return result;
     }
 
-    /** Tags are stored in lower case, so Java and java are one tag. */
     public static String normalize(String name) {
         return name.strip().toLowerCase(Locale.ROOT);
     }

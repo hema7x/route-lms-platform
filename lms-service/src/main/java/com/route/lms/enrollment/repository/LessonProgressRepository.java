@@ -13,7 +13,6 @@ public interface LessonProgressRepository extends JpaRepository<LessonProgress, 
 
     long countByEnrollmentId(Long enrollmentId);
 
-    /** Completed lessons of each enrollment of the student. Enrollments with none are left out. */
     @Query("""
             select new com.route.lms.enrollment.repository.CountById(p.enrollment.id, count(p))
             from LessonProgress p
@@ -21,7 +20,6 @@ public interface LessonProgressRepository extends JpaRepository<LessonProgress, 
             group by p.enrollment.id""")
     List<CountById> countCompletedByEnrollment(Long studentId);
 
-    /** Lessons of each course the student has enrolled in. */
     @Query("""
             select new com.route.lms.enrollment.repository.CountById(l.course.id, count(l))
             from Lesson l

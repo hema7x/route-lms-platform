@@ -35,7 +35,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Not transactional, because it checks what the service itself rolls back. The data is deleted afterwards. */
 @IntegrationTest
 class CohortClosingRollbackTests {
 

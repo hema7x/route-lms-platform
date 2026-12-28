@@ -13,10 +13,6 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Finds the parts of a course that are closest in meaning to a question. A lesson is split and embedded at the first
- * question after it was added, or after the embedding model changed. Lessons never change, so once is enough.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -29,7 +25,6 @@ public class CourseSearchService {
     private final LessonChunkDao dao;
     private final AssistantClient assistant;
 
-    /** Has no transaction, so no database connection waits for the AI. */
     public List<LessonChunk> search(Long courseId, String question) {
         Embeddings embedded = assistant.embed(List.of(question));
         indexNewLessons(courseId, embedded.model());
@@ -47,7 +42,6 @@ public class CourseSearchService {
         if (chunks.isEmpty()) {
             return;
         }
-        // The title tells what a chunk from the middle of a lesson is about.
         List<String> texts = chunks.stream().map(chunk -> chunk.lessonTitle() + "\n" + chunk.content()).toList();
         List<float[]> vectors = new ArrayList<>();
         for (int from = 0; from < texts.size(); from += TEXTS_PER_REQUEST) {

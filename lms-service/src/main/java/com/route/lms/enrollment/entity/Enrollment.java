@@ -42,7 +42,6 @@ public class Enrollment {
     @Column(nullable = false, updatable = false)
     private LocalDateTime enrolledAt = LocalDateTime.now();
 
-    /** Filled when the cohort closes. */
     @Column(precision = 5, scale = 2)
     private BigDecimal finalGrade;
 }

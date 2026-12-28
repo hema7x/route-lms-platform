@@ -13,10 +13,6 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Limits the questions each student asks in any 60 minutes. The counters are in memory, so they start again
- * when the application restarts, and each running copy of the application has its own.
- */
 @Component
 @RequiredArgsConstructor
 public class QuestionRateLimiter {
@@ -27,10 +23,8 @@ public class QuestionRateLimiter {
     private final Clock clock;
     private final ConcurrentHashMap<Long, Deque<Instant>> questions = new ConcurrentHashMap<>();
 
-    /** Counts one question, or throws 429 when the student has none left. */
     public void acquire(Long studentId) {
         Instant now = clock.instant();
-        // compute runs alone for each key, so parallel requests of one student cannot pass the limit together.
         questions.compute(studentId, (id, times) -> {
             Deque<Instant> recent = times == null ? new ArrayDeque<>() : times;
             while (!recent.isEmpty() && !recent.peekFirst().isAfter(now.minus(WINDOW))) {

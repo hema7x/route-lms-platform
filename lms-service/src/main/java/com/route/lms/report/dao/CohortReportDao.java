@@ -8,7 +8,6 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
-/** Plain JDBC instead of JPA. The value goes in through the ? placeholder, never into the SQL text. */
 @Repository
 @RequiredArgsConstructor
 public class CohortReportDao {

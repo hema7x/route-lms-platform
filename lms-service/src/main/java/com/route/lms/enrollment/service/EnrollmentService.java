@@ -44,10 +44,6 @@ public class EnrollmentService {
     private final UserRepository users;
     private final ApplicationEventPublisher events;
 
-    /**
-     * The order of the checks is part of the API: the first rule that fails decides the answer.
-     * When another student enrolls at the same moment, everything runs once more in a new transaction.
-     */
     @Retryable(includes = OptimisticLockingFailureException.class, maxRetries = 1)
     @Transactional
     public EnrollmentResponse enroll(Long cohortId, Long studentId) {
@@ -93,7 +89,6 @@ public class EnrollmentService {
         enrollment.setStatus(EnrollmentStatus.WITHDRAWN);
     }
 
-    /** Three queries, however many enrollments there are. */
     @Transactional(readOnly = true)
     public List<MyEnrollmentResponse> mine(Long studentId) {
         Map<Long, Long> completed = toMap(lessonProgress.countCompletedByEnrollment(studentId));
@@ -105,7 +100,6 @@ public class EnrollmentService {
                 .toList();
     }
 
-    /** Leaves out students who withdrew. */
     @Transactional(readOnly = true)
     public PageResponse<RosterEntryResponse> roster(Long cohortId, PageQuery page, AuthenticatedUser user) {
         Cohort cohort = cohortService.get(cohortId);
@@ -122,7 +116,6 @@ public class EnrollmentService {
         try {
             return enrollments.saveAndFlush(enrollment);
         } catch (DataIntegrityViolationException e) {
-            // The same student sent two requests at once; the unique constraint stopped one.
             throw alreadyEnrolled();
         }
     }

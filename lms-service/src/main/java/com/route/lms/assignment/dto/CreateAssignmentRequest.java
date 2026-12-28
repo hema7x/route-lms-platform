@@ -11,7 +11,6 @@ import jakarta.validation.constraints.Size;
 
 import java.time.LocalDateTime;
 
-/** maxScore stops at 999 because the schema stores scores as NUMBER(5,2). */
 public record CreateAssignmentRequest(
         @NotBlank @Size(max = 200) String title,
         @NotBlank String description,

@@ -7,7 +7,6 @@ import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.info.Info;
 import org.springframework.context.annotation.Configuration;
 
-/** Adds the "Authorize" button to Swagger UI, which sends the access token with every call. */
 @Configuration
 @OpenAPIDefinition(
         info = @Info(title = "Route LMS API", version = "v1"),

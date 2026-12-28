@@ -35,9 +35,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * Every rule test also breaks the rules that come after it, so it fails if the order of the checks changes.
- */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class EnrollmentServiceTests {
@@ -55,7 +52,6 @@ class EnrollmentServiceTests {
 
     private Cohort cohort;
 
-    /** Everything is valid: open cohort, passed prerequisite, one seat left. */
     @BeforeEach
     void setUp() {
         Course course = Course.builder().id(4L).title("Spring Boot")

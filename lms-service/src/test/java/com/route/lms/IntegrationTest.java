@@ -8,7 +8,6 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/** Starts the whole application against real Oracle and Redis containers. */
 @SpringBootTest
 @Import(TestContainers.class)
 @Target(ElementType.TYPE)

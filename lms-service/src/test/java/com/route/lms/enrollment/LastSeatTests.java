@@ -27,7 +27,6 @@ import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Not transactional, because each enrollment needs its own real transaction. The data is deleted afterwards. */
 @IntegrationTest
 class LastSeatTests {
 
@@ -90,7 +89,6 @@ class LastSeatTests {
                     } catch (ApiException e) {
                         return e.getCode();
                     } catch (OptimisticLockingFailureException e) {
-                        // Lost twice. The API answers 409 CONCURRENT_CHANGE.
                         return "CONCURRENT_CHANGE";
                     }
                 }));

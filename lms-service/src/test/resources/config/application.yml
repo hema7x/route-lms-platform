@@ -1,7 +1,5 @@
-# Added to the main application.yml in every test, so tests share one application context and need no .env.
 spring:
   datasource:
-    # Replaced by the address and the user of the Oracle container.
     url: jdbc:oracle:thin:@//replaced-by-testcontainers
     username: replaced
     password: replaced
@@ -17,5 +15,4 @@ app:
     secret: tests-only-secret-of-more-than-32-characters
   assistant:
     internal-key: tests-only-key
-# Set as the variable itself, because application-dev.yml wins over this file.
 LMS_SEED_PASSWORD: TestsOnly-2027

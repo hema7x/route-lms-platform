@@ -38,7 +38,6 @@ public class UserService {
         try {
             return UserResponse.from(users.saveAndFlush(user));
         } catch (DataIntegrityViolationException e) {
-            // Two requests with the same email passed the check together; the unique constraint stopped one.
             throw emailTaken();
         }
     }
@@ -49,7 +48,6 @@ public class UserService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "User not found"));
     }
 
-    /** Emails are stored in lower case, so Sara@x.com and sara@x.com are one account. */
     public static String normalizeEmail(String email) {
         return email.strip().toLowerCase(Locale.ROOT);
     }

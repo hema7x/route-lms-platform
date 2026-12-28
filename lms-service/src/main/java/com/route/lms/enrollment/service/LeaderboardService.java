@@ -28,7 +28,6 @@ public class LeaderboardService {
     private final EnrollmentRepository enrollments;
     private final CohortService cohortService;
 
-    /** Empty until the cohort is closed, because the final grades are computed then. */
     @Transactional(readOnly = true)
     public List<LeaderboardEntry> top(Long cohortId, AuthenticatedUser user) {
         Cohort cohort = cohortService.get(cohortId);

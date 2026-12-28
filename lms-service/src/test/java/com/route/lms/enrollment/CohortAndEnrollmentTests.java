@@ -224,7 +224,6 @@ class CohortAndEnrollmentTests {
         TestTransaction.flagForCommit();
         TestTransaction.end();
 
-        // The listener runs on another thread.
         await().atMost(Duration.ofSeconds(5)).untilAsserted(() ->
                 assertThat(output).contains("Welcome Committed Student"));
         assertThat(output).doesNotContain("Welcome Rolled Back");

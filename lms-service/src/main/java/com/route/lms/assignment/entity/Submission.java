@@ -46,7 +46,6 @@ public class Submission {
     @Column(precision = 5, scale = 2)
     private BigDecimal score;
 
-    /** Score after the late penalty. */
     @Column(precision = 5, scale = 2)
     private BigDecimal finalScore;
 

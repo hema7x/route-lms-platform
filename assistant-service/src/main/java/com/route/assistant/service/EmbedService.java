@@ -7,7 +7,6 @@ import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.embedding.EmbeddingResponse;
 import org.springframework.stereotype.Service;
 
-/** Turns texts into vectors. Texts with a similar meaning get vectors that are close to each other. */
 @Service
 public class EmbedService {
 

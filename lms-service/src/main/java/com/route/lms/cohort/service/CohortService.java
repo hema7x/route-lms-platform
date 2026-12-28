@@ -49,20 +49,17 @@ public class CohortService {
         return CohortResponse.from(cohort);
     }
 
-    /** Assignments, submissions and grades are final once the cohort is completed or cancelled. */
     public void requireNotEnded(Cohort cohort) {
         if (cohort.getStatus() == CohortStatus.COMPLETED || cohort.getStatus() == CohortStatus.CANCELLED) {
             throw new ApiException(HttpStatus.CONFLICT, "COHORT_ENDED", "This cohort has ended");
         }
     }
 
-    /** The cohort with its course already loaded, or 404. */
     @Transactional(readOnly = true)
     public Cohort get(Long id) {
         return cohorts.findWithCourseById(id).orElseThrow(CohortService::notFound);
     }
 
-    /** Like get, but of all transactions that enroll in the cohort at the same time, only one can commit. */
     @Transactional
     public Cohort getForEnrollment(Long id) {
         return cohorts.findForEnrollmentById(id).orElseThrow(CohortService::notFound);

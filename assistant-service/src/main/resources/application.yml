@@ -4,21 +4,16 @@ spring:
   profiles:
     default: dev
   config:
-    # Local settings at the repository root (not committed). See .env.example.
     import:
       - optional:file:.env[.properties]
       - optional:file:../.env[.properties]
   autoconfigure:
-    # GeminiConfig creates this connection. The original one fails without a Google key, also when Ollama is used.
     exclude: org.springframework.ai.model.google.genai.autoconfigure.embedding.GoogleGenAiEmbeddingConnectionAutoConfiguration
   ai:
     model:
-      # Which AI provider answers: google-genai (Gemini) or ollama (a local model, no key needed).
       chat: ${ASSISTANT_PROVIDER:google-genai}
-      # Turns text into vectors, with the same provider. Gemini reads the second line, Ollama the first.
       embedding: ${ASSISTANT_PROVIDER:google-genai}
       embedding.text: ${ASSISTANT_PROVIDER:google-genai}
-      # Not used. Without these lines the starters would also create their other models.
       embedding.multimodal: none
       image: none
       moderation: none
@@ -30,26 +25,21 @@ spring:
         api-key: ${GEMINI_API_KEY:}
         chat:
           model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
-          # Low, because answers must stay close to the given text.
           temperature: 0.2
           max-output-tokens: 2048
         embedding.text:
           model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-2}
-          # The size of the column lesson_chunks.embedding in lms-service.
           dimensions: 768
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
       chat:
         model: ${OLLAMA_MODEL:qwen2.5:3b}
         temperature: 0.2
-        # Room for a long lesson. Ollama silently cuts off what does not fit.
         num-ctx: 8192
         num-predict: 600
       embedding:
-        # Must also return 768 numbers.
         model: ${OLLAMA_EMBEDDING_MODEL:nomic-embed-text}
     retry:
-      # lms-service stops waiting after its own timeout, so retries here would only waste the quota.
       max-attempts: 1
   http:
     clients:
@@ -60,8 +50,6 @@ server:
   port: 8081
 
 app:
-  # Shared secret: only lms-service may call this service.
   internal-key: ${ASSISTANT_INTERNAL_KEY}
   gemini:
-    # As long as lms-service waits for a feedback draft.
     timeout: 90s

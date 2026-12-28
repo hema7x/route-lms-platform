@@ -39,7 +39,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Only the web layer: the real security rules and error handler, with a mocked service and no database. */
 @WebMvcTest(CourseController.class)
 @EnableConfigurationProperties(JwtProperties.class)
 @Import({SecurityConfig.class, SecurityErrorHandler.class})

@@ -7,7 +7,6 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
 
-/** Sends plain text emails. A mail server that is down is only logged: it must never fail an enrollment. */
 @Slf4j
 @Component
 public class MailService {

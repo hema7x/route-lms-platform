@@ -26,7 +26,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Not transactional: the cache changes only when a transaction commits. The data is deleted afterwards. */
 @IntegrationTest
 class CourseCacheTests {
 
@@ -67,7 +66,6 @@ class CourseCacheTests {
         assertThat(redis.getExpire("courses::" + id)).isBetween(590L, 600L);
     }
 
-    /** Repeated, because a removal in the background would fail only sometimes. */
     @RepeatedTest(20)
     void everyChangeRemovesTheCachedCourse() {
         assertThat(courseService.details(id, user).lessons()).hasSize(1);

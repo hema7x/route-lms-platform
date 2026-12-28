@@ -44,7 +44,6 @@ public class Cohort {
     @Column(nullable = false, length = 20)
     private CohortStatus status = CohortStatus.OPEN;
 
-    /** Every enrollment raises it, so two students cannot both take the last seat. */
     @Version
     @Column(nullable = false)
     private Long version;

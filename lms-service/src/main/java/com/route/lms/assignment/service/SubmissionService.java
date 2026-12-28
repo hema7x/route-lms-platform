@@ -60,12 +60,10 @@ public class SubmissionService {
         try {
             return SubmissionResponse.forStudent(submissions.saveAndFlush(submission));
         } catch (DataIntegrityViolationException e) {
-            // The same student sent two requests at once; the unique constraint stopped one.
             throw alreadySubmitted();
         }
     }
 
-    /** Can be repeated to correct a grade, until the cohort ends. */
     @Transactional
     public SubmissionResponse grade(Long id, GradeRequest request, Long instructorId) {
         Submission submission = submissions.findWithCourseById(id)
@@ -87,7 +85,6 @@ public class SubmissionService {
         return SubmissionResponse.from(submission);
     }
 
-    /** Others get 404, not 403, so they cannot learn that the submission exists. */
     @Transactional(readOnly = true)
     public SubmissionResponse view(Long id, AuthenticatedUser user) {
         Submission submission = submissions.findWithCourseById(id).orElseThrow(SubmissionService::notFound);

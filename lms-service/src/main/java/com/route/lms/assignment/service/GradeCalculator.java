@@ -14,10 +14,6 @@ public class GradeCalculator {
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
-    /**
-     * Sum of the student's final scores ÷ sum of the maximum scores of all assignments × 100. Missing and
-     * ungraded submissions count as 0. Without assignments the grade is 0.
-     */
     public BigDecimal finalGrade(List<Assignment> cohortAssignments, List<Submission> studentSubmissions) {
         BigDecimal possible = cohortAssignments.stream()
                 .map(assignment -> BigDecimal.valueOf(assignment.getMaxScore()))
@@ -29,7 +25,6 @@ public class GradeCalculator {
                 .map(Submission::getFinalScore)
                 .filter(Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        // Multiply first, so the result is rounded only once.
         return earned.multiply(HUNDRED).divide(possible, 2, RoundingMode.HALF_UP);
     }
 }

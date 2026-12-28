@@ -7,7 +7,6 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-/** Runs after the commit, so nobody is welcomed to an enrollment that was rolled back. */
 @Slf4j
 @Component
 @RequiredArgsConstructor

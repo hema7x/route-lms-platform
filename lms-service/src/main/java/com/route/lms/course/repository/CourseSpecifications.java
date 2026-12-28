@@ -11,7 +11,6 @@ import org.springframework.data.jpa.domain.Specification;
 
 import java.util.Locale;
 
-/** The filters of the course list. */
 public final class CourseSpecifications {
 
     private CourseSpecifications() {
@@ -26,7 +25,6 @@ public final class CourseSpecifications {
     }
 
     public static Specification<Course> titleContains(String text) {
-        // % and _ are wildcards in LIKE; escape them so they match themselves.
         String pattern = "%" + text.toLowerCase(Locale.ROOT).replaceAll("([\\\\%_])", "\\\\$1") + "%";
         return (course, query, cb) -> cb.like(cb.lower(course.get("title")), pattern, '\\');
     }

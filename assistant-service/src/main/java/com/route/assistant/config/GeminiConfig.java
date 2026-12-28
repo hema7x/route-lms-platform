@@ -13,7 +13,6 @@ import org.springframework.util.StringUtils;
 
 import java.time.Duration;
 
-/** Replaces the client of Spring AI, which has no setting for the timeout, the retries or the address. */
 @Configuration
 @ConditionalOnProperty(name = "spring.ai.model.chat", havingValue = "google-genai")
 public class GeminiConfig {

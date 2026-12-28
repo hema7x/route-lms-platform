@@ -41,7 +41,6 @@ public class DevDataSeeder {
     @Value("${app.seed.password}")
     private String password;
 
-    /** Uses TransactionTemplate because @Transactional has no effect on a @PostConstruct method. */
     @PostConstruct
     void seed() {
         transaction.executeWithoutResult(status -> {

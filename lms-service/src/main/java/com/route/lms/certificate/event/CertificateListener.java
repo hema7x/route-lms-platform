@@ -7,7 +7,6 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-/** Runs after the commit, so a certificate that was rolled back is never announced. */
 @Slf4j
 @Component
 public class CertificateListener {

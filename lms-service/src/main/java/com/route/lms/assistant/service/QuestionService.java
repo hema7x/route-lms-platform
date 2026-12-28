@@ -29,7 +29,6 @@ public class QuestionService {
     private final CourseSearchService search;
     private final AssistantClient assistant;
 
-    /** Has no transaction, so no database connection waits while the AI answers. */
     public AskResponse askLesson(Long lessonId, String question, Long studentId) {
         Lesson lesson = lessons.findById(lessonId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "LESSON_NOT_FOUND", "Lesson not found"));
@@ -38,7 +37,6 @@ public class QuestionService {
         return new AskResponse(assistant.answerQuestion(lesson.getTitle(), lesson.getContent(), question));
     }
 
-    /** Sends only the parts of the course that are closest to the question. No transaction, as above. */
     public CourseAnswerResponse askCourse(Long courseId, String question, Long studentId) {
         if (!courses.existsByIdAndStatusNot(courseId, CourseStatus.DRAFT)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Course not found");

@@ -5,7 +5,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.List;
 
-/** The one JSON shape of every error. {@code fieldErrors} appears only on validation errors. */
 public record ErrorResponse(
         Instant timestamp,
         int status,

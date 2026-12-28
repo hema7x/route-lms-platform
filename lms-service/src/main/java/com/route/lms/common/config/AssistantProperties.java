@@ -19,7 +19,6 @@ public record AssistantProperties(
         @Positive int questionsPerHour,
         @Positive int parallelDrafts) {
 
-    /** Records print every field by default; the key must never reach a log. */
     @Override
     public String toString() {
         return "AssistantProperties[url=" + url + "]";

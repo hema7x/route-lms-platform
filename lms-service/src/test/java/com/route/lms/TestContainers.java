@@ -7,7 +7,6 @@ import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.oracle.OracleContainer;
 import org.testcontainers.utility.DockerImageName;
 
-/** The same images as docker-compose.yml. Static, so all application contexts of one test run share them. */
 @TestConfiguration(proxyBeanMethods = false)
 class TestContainers {
 
@@ -17,7 +16,6 @@ class TestContainers {
     private static final GenericContainer<?> REDIS =
             new GenericContainer<>(DockerImageName.parse("redis:8.6-alpine")).withExposedPorts(6379);
 
-    /** Not closed with the context, because another context may still use it. Testcontainers removes it at the end. */
     @Bean(destroyMethod = "")
     @ServiceConnection
     OracleContainer oracle() {

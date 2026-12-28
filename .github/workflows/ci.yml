@@ -18,7 +18,6 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
-      # The tests start their own Oracle and Redis containers.
       - name: Build and test
         run: ./mvnw -B -ntp verify
       - name: Build the lms-service image

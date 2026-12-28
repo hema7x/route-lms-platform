@@ -10,12 +10,10 @@ public record SubmissionResponse(Long id, Long assignmentId, Long studentId, Str
                                  LocalDateTime submittedAt, boolean late, SubmissionStatus status, BigDecimal score,
                                  BigDecimal finalScore, String feedback, String aiFeedbackDraft) {
 
-    /** For the instructor and admins. */
     public static SubmissionResponse from(Submission submission) {
         return build(submission, submission.getAiFeedbackDraft());
     }
 
-    /** The AI draft only helps the instructor, so the student never sees it. */
     public static SubmissionResponse forStudent(Submission submission) {
         return build(submission, null);
     }

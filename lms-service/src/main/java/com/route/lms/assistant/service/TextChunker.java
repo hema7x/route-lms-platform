@@ -5,10 +5,8 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Splits a text into parts of whole sentences. Only a sentence longer than the limit is cut. */
 final class TextChunker {
 
-    /** java.text.BreakIterator does not know the Arabic question mark. */
     private static final Pattern SENTENCE_END = Pattern.compile("[.!?؟]\\s+|\\n+");
 
     private TextChunker() {

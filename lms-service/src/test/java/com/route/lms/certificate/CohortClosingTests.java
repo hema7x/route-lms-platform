@@ -182,7 +182,6 @@ class CohortClosingTests {
     private void assertResult(Enrollment enrollment, EnrollmentStatus status, String grade) {
         Enrollment saved = em.find(Enrollment.class, enrollment.getId());
         assertThat(saved.getStatus()).isEqualTo(status);
-        // Oracle returns 90.00 as 90, so compare the value and not the number of decimals.
         assertThat(saved.getFinalGrade()).usingComparator(Comparator.nullsFirst(Comparator.naturalOrder()))
                 .isEqualTo(grade == null ? null : new BigDecimal(grade));
     }

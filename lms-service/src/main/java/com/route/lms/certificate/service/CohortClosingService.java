@@ -42,10 +42,8 @@ public class CohortClosingService {
     private final VerificationCodeGenerator codes;
     private final ApplicationEventPublisher events;
 
-    /** One transaction: if anything fails, no grade, status or certificate is saved. */
     @Transactional
     public CloseCohortResponse close(Long cohortId) {
-        // The lock stops two admins from closing the same cohort at once.
         Cohort cohort = cohorts.findForUpdateById(cohortId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "COHORT_NOT_FOUND", "Cohort not found"));
         if (cohort.getStatus() != CohortStatus.IN_PROGRESS) {

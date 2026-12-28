@@ -24,10 +24,8 @@ public class LessonProgressService {
     private final LessonRepository lessons;
     private final LessonProgressRepository progress;
 
-    /** Idempotent: the second call returns the record of the first one. */
     @Transactional
     public LessonProgressResponse complete(Long enrollmentId, Long lessonId, Long studentId) {
-        // The lock makes two equal requests run one after the other, so the second finds the first one's record.
         Enrollment enrollment = enrollments.findForUpdateById(enrollmentId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ENROLLMENT_NOT_FOUND",
                         "Enrollment not found"));

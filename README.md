@@ -55,6 +55,31 @@ which is the default, also adds sample data to an empty database: `admin@route.t
 Docker must be running: the `lms-service` tests start their own Oracle and Redis containers and need no `.env`.
 No test calls Gemini: the `assistant-service` tests use a small fake server.
 
+## Environment variables
+
+They are all in `.env.example`. Never commit `.env`.
+
+| Variable | Meaning |
+|---|---|
+| `SPRING_PROFILES_ACTIVE` | `dev` adds sample data to an empty database. Use `prod` on a server |
+| `LMS_DB_URL`, `LMS_DB_USERNAME`, `LMS_DB_PASSWORD` | The Oracle connection. Docker Compose sets the URL by itself |
+| `LMS_REDIS_HOST`, `LMS_REDIS_PORT` | The Redis cache. The application also runs without it, only slower |
+| `LMS_JWT_SECRET` | Signs the access tokens. At least 32 characters, for example from `openssl rand -hex 32` |
+| `LMS_TIME_ZONE` | Docker only: the time zone of the due dates |
+| `LMS_CORS_ORIGIN` | The one frontend origin that CORS allows |
+| `LMS_SEED_PASSWORD` | `dev` only: the password of the sample users. At least 8 characters, with a letter and a digit |
+| `LMS_PUBLIC_URL` | The address people use, for the links in emails |
+| `LMS_MAIL_HOST`, `LMS_MAIL_PORT` | The mail server. MailHog by default, which only shows the emails |
+| `LMS_MAIL_AUTH`, `LMS_MAIL_USERNAME`, `LMS_MAIL_PASSWORD` | For a real mail server: `true` and its login |
+| `LMS_MAIL_FROM` | The sender of the emails |
+| `ASSISTANT_INTERNAL_KEY` | The secret that both services share, for example from `openssl rand -hex 32` |
+| `ASSISTANT_URL` | Where `lms-service` finds `assistant-service`. Docker Compose sets it by itself |
+| `ASSISTANT_PROVIDER` | `google-genai` (Gemini) or `ollama` (a local model) |
+| `GEMINI_API_KEY` | Create one at https://aistudio.google.com/apikey |
+| `GEMINI_MODEL`, `GEMINI_EMBEDDING_MODEL` | The Gemini models for the answers and for the course search |
+| `OLLAMA_BASE_URL` | Only for `ollama`. From Docker, use `http://host.docker.internal:11434` |
+| `OLLAMA_MODEL`, `OLLAMA_EMBEDDING_MODEL` | The local models. The second one must return 768 numbers |
+
 ## Database
 
 ![ERD](docs/erd.png)

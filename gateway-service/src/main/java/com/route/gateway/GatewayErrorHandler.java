@@ -11,7 +11,6 @@ import org.springframework.web.client.ResourceAccessException;
 
 import java.time.Instant;
 
-/** Answers in the same JSON shape as lms-service when lms-service cannot be reached. */
 @RestControllerAdvice
 public class GatewayErrorHandler {
 

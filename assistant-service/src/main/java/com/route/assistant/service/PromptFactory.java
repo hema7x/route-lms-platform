@@ -13,10 +13,6 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * Turns a request into the messages for the model. The rules go in the system message. Text written by people
- * goes in the user message between tags, and the rules say to treat it as data.
- */
 @Component
 public class PromptFactory {
 

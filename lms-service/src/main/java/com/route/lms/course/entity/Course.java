@@ -34,7 +34,6 @@ public class Course {
     @Column(nullable = false)
     private String description;
 
-    /** LEVEL is a reserved word in Oracle, so the column has another name. */
     @Enumerated(EnumType.STRING)
     @Column(name = "course_level", nullable = false, length = 20)
     private CourseLevel level;
@@ -59,7 +58,6 @@ public class Course {
             inverseJoinColumns = @JoinColumn(name = "tag_id"))
     private Set<Tag> tags = new HashSet<>();
 
-    /** A Set, because joining tags and lessons in one query would repeat each lesson in a List. */
     @Builder.Default
     @OneToMany(mappedBy = "course", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("orderIndex ASC")
@@ -73,7 +71,6 @@ public class Course {
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
-    /** Keeps both sides of the relationship in sync. */
     public void addLesson(Lesson lesson) {
         lessons.add(lesson);
         lesson.setCourse(this);

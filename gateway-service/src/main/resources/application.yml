@@ -5,7 +5,6 @@ spring:
     gateway:
       server:
         webmvc:
-          # Sends X-Forwarded-* to lms-service, so the links it builds hold the public address.
           trusted-proxies: .*
           routes:
             - id: lms-api
@@ -19,7 +18,6 @@ spring:
   http:
     clients:
       connect-timeout: 2s
-      # Long, because drafting AI feedback for a whole assignment is one request.
       read-timeout: 10m
       redirects: dont-follow
 

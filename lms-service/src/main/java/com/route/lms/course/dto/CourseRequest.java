@@ -7,7 +7,6 @@ import jakarta.validation.constraints.Size;
 
 import java.util.List;
 
-/** Body of both create and update. Tags are names; unknown ones are created. */
 public record CourseRequest(
         @NotNull @Size(min = 3, max = 150) String title,
         @NotBlank String description,

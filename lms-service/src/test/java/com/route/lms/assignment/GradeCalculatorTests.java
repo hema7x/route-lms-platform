@@ -10,7 +10,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Final grade = sum of the student's finalScores ÷ sum of all maxScores × 100. */
 class GradeCalculatorTests {
 
     private final GradeCalculator calculator = new GradeCalculator();

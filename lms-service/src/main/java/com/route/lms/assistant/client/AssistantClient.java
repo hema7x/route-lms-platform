@@ -21,7 +21,6 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-/** Calls assistant-service. Every failure becomes 503 ASSISTANT_UNAVAILABLE. */
 @Slf4j
 @Component
 public class AssistantClient {
@@ -54,7 +53,6 @@ public class AssistantClient {
                 "maxScore", maxScore, "submission", submission), properties.draftTimeout());
     }
 
-    /** At most 100 texts. */
     public Embeddings embed(List<String> texts) {
         return send("/internal/embed", Map.of("texts", texts), properties.questionTimeout(), Embeddings.class);
     }
@@ -69,7 +67,6 @@ public class AssistantClient {
                 .header("X-Internal-Key", properties.internalKey())
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)))
                 .build();
-        // The timeout is on the future, because HttpRequest.timeout does not cover reading the body.
         CompletableFuture<HttpResponse<String>> call = http.sendAsync(request, HttpResponse.BodyHandlers.ofString());
         try {
             HttpResponse<String> response = call.get(timeout.toMillis(), TimeUnit.MILLISECONDS);

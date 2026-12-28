@@ -14,7 +14,6 @@ public record JwtProperties(
         @NotNull Duration accessTokenTtl,
         @NotNull Duration refreshTokenTtl) {
 
-    /** Records print every field by default; the secret must never reach a log. */
     @Override
     public String toString() {
         return "JwtProperties[accessTokenTtl=" + accessTokenTtl + ", refreshTokenTtl=" + refreshTokenTtl + "]";

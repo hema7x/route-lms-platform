@@ -20,10 +20,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.List;
 
-/**
- * Logs the caller in from the "Authorization: Bearer" header. A missing or invalid token leaves the
- * request anonymous, and the filter chain then answers 401 on protected routes.
- */
 @Slf4j
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {

@@ -10,7 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Plain JDBC, because the search uses the AI Vector Search functions of Oracle. */
 @Repository
 @RequiredArgsConstructor
 public class LessonChunkDao {
@@ -25,7 +24,6 @@ public class LessonChunkDao {
     private static final String INSERT = """
             INSERT INTO lesson_chunks (lesson_id, model, chunk_index, content, embedding) VALUES (?, ?, ?, ?, ?)""";
 
-    // Exact search. It compares only the chunks of one course, so it needs no vector index.
     private static final String CLOSEST = """
             SELECT l.id, l.title, c.chunk_index, c.content
             FROM lesson_chunks c
@@ -44,7 +42,6 @@ public class LessonChunkDao {
                 new LessonText(rs.getLong("id"), rs.getString("title"), rs.getString("content")), courseId, model);
     }
 
-    /** All or nothing, so a lesson is never left with only some of its chunks. */
     @Transactional
     public void saveAll(List<LessonChunk> chunks, String model, List<float[]> embeddings) {
         List<Object[]> rows = new ArrayList<>();

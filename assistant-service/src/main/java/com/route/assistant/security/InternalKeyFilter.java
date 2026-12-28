@@ -18,7 +18,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
 
-/** Every request must carry the secret shared with lms-service. */
 @Component
 public class InternalKeyFilter extends OncePerRequestFilter {
 
@@ -37,7 +36,6 @@ public class InternalKeyFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         String key = request.getHeader(HEADER);
-        // isEqual takes the same time wherever the first difference is, so the key cannot be guessed by timing.
         if (key != null && MessageDigest.isEqual(expectedKey, key.getBytes(StandardCharsets.UTF_8))) {
             chain.doFilter(request, response);
             return;

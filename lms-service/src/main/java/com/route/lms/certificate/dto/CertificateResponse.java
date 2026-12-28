@@ -5,7 +5,6 @@ import com.route.lms.certificate.entity.Certificate;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/** Public, so it holds only what proves the certificate. */
 public record CertificateResponse(String studentName, String courseTitle, BigDecimal finalGrade,
                                   LocalDateTime issuedAt) {
 

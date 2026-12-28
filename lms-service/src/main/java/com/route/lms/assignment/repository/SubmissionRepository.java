@@ -17,7 +17,6 @@ public interface SubmissionRepository extends JpaRepository<Submission, Long> {
 
     List<Submission> findByAssignmentIdAndStatus(Long assignmentId, SubmissionStatus status);
 
-    /** Writes only this column, so a grade given in the meantime is not overwritten. */
     @Transactional
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update Submission s set s.aiFeedbackDraft = :draft where s.id = :id")

@@ -25,7 +25,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Runs the whole service against a small HTTP server that answers like Gemini. */
 @SpringBootTest(properties = {"app.internal-key=test-key", "spring.ai.model.chat=google-genai",
         "spring.ai.google.genai.api-key=test-gemini-key", "spring.ai.google.genai.chat.model=test-model",
         "spring.ai.google.genai.embedding.text.model=test-embedding-model"})

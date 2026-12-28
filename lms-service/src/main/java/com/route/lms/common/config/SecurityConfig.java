@@ -40,7 +40,6 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http, JwtDecoder jwtDecoder,
                                             SecurityErrorHandler errorHandler) throws Exception {
         return http
-                // Safe to disable: the token travels in a header, which browsers never attach by themselves.
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -56,7 +55,6 @@ public class SecurityConfig {
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(errorHandler)
                         .accessDeniedHandler(errorHandler))
-                // Created here, not as a bean, so the servlet container does not register it a second time.
                 .addFilterBefore(new JwtAuthenticationFilter(jwtDecoder), UsernamePasswordAuthenticationFilter.class)
                 .build();
     }

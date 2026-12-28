@@ -4,7 +4,6 @@ spring:
   profiles:
     default: dev
   config:
-    # Local secrets at the repository root (not committed). See .env.example.
     import:
       - optional:file:.env[.properties]
       - optional:file:../.env[.properties]
@@ -16,13 +15,11 @@ spring:
     redis:
       host: ${LMS_REDIS_HOST:localhost}
       port: ${LMS_REDIS_PORT:6379}
-      # Short, because requests fall back to the database when Redis is down.
       connect-timeout: 500ms
       timeout: 500ms
       repositories:
         enabled: false
   mail:
-    # MailHog by default. A real server also needs the user name and password.
     host: ${LMS_MAIL_HOST:localhost}
     port: ${LMS_MAIL_PORT:1025}
     username: ${LMS_MAIL_USERNAME:}
@@ -43,7 +40,6 @@ spring:
 
 server:
   port: 8080
-  # Uses the public address that the gateway sends in X-Forwarded-*.
   forward-headers-strategy: framework
 
 app:
@@ -51,7 +47,6 @@ app:
     secret: ${LMS_JWT_SECRET}
     access-token-ttl: 15m
     refresh-token-ttl: 7d
-  # The address people use, for the links in emails.
   public-url: ${LMS_PUBLIC_URL:http://localhost:8080}
   mail:
     from: ${LMS_MAIL_FROM:no-reply@route.test}
@@ -59,7 +54,6 @@ app:
     url: ${ASSISTANT_URL:http://localhost:8081}
     internal-key: ${ASSISTANT_INTERNAL_KEY}
     question-timeout: 20s
-    # Longer, because up to 5 drafts share the model.
     draft-timeout: 90s
     questions-per-hour: 10
     parallel-drafts: 5

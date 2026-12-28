@@ -16,7 +16,6 @@ public class RejectLateStrategy implements LatePolicyStrategy {
                 "The deadline has passed and this assignment does not accept late submissions");
     }
 
-    /** Never needed in practice: this policy accepts no late submission. */
     @Override
     public BigDecimal penalize(BigDecimal score, Assignment assignment) {
         return score;
