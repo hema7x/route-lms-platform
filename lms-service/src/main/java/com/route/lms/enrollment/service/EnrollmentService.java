@@ -71,7 +71,7 @@ public class EnrollmentService {
         User student = users.findById(studentId).orElseThrow();
         Enrollment enrollment = save(Enrollment.builder().student(student).cohort(cohort).build());
         events.publishEvent(new EnrollmentConfirmed(enrollment.getId(), student.getFullName(),
-                cohort.getCourse().getTitle(), cohort.getName()));
+                student.getEmail(), cohort.getCourse().getTitle(), cohort.getName()));
         return EnrollmentResponse.from(enrollment);
     }
 

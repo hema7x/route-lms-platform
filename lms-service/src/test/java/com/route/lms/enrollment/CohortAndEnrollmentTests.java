@@ -33,9 +33,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
@@ -215,14 +217,17 @@ class CohortAndEnrollmentTests {
         TestTransaction.end();
 
         TestTransaction.start();
-        events.publishEvent(new EnrollmentConfirmed(1L, "Rolled Back", "c", "h"));
+        events.publishEvent(new EnrollmentConfirmed(1L, "Rolled Back", "rolled-back@example.test", "c", "h"));
         TestTransaction.end();
         TestTransaction.start();
-        events.publishEvent(new EnrollmentConfirmed(2L, "Committed Student", "c", "h"));
+        events.publishEvent(new EnrollmentConfirmed(2L, "Committed Student", "committed@example.test", "c", "h"));
         TestTransaction.flagForCommit();
         TestTransaction.end();
 
-        assertThat(output).contains("Welcome Committed Student").doesNotContain("Welcome Rolled Back");
+        // The listener runs on another thread.
+        await().atMost(Duration.ofSeconds(5)).untilAsserted(() ->
+                assertThat(output).contains("Welcome Committed Student"));
+        assertThat(output).doesNotContain("Welcome Rolled Back");
     }
 
     private ResultActions open(String token, Course course, String start, String end, int capacity)

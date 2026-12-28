@@ -63,7 +63,7 @@ class EnrollmentServiceTests {
         cohort = Cohort.builder().id(COHORT).name("Feb 2027").course(course).capacity(2).build();
         when(cohortService.getForEnrollment(COHORT)).thenReturn(cohort);
         when(users.findById(STUDENT))
-                .thenReturn(Optional.of(User.builder().id(STUDENT).fullName("Sara Ali").build()));
+                .thenReturn(Optional.of(User.builder().id(STUDENT).fullName("Sara Ali").email("sara@example.test").build()));
         when(enrollments.saveAndFlush(any())).thenAnswer(call -> {
             Enrollment saved = call.getArgument(0);
             saved.setId(9L);
@@ -80,7 +80,7 @@ class EnrollmentServiceTests {
 
         assertThat(response.id()).isEqualTo(9L);
         assertThat(response.status()).isEqualTo(EnrollmentStatus.ACTIVE);
-        verify(events).publishEvent(new EnrollmentConfirmed(9L, "Sara Ali", "Spring Boot", "Feb 2027"));
+        verify(events).publishEvent(new EnrollmentConfirmed(9L, "Sara Ali", "sara@example.test", "Spring Boot", "Feb 2027"));
     }
 
     @Test

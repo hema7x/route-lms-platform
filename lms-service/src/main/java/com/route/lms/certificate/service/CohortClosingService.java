@@ -81,7 +81,8 @@ public class CohortClosingService {
                 .finalGrade(enrollment.getFinalGrade())
                 .build());
         events.publishEvent(new CertificateIssued(certificate.getVerificationCode(),
-                enrollment.getStudent().getFullName(), enrollment.getCohort().getCourse().getTitle(),
+                enrollment.getStudent().getFullName(), enrollment.getStudent().getEmail(),
+                enrollment.getCohort().getCourse().getTitle(),
                 certificate.getFinalGrade()));
     }
 }
