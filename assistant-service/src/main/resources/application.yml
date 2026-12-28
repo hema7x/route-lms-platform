@@ -1,0 +1,8 @@
+spring:
+  application:
+    name: assistant-service
+  profiles:
+    default: dev
+
+server:
+  port: 8081

@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: lms-service
+  profiles:
+    default: dev
+  config:
+    # Local secrets at the repository root (not committed). See .env.example.
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+  datasource:
+    url: ${LMS_DB_URL}
+    username: ${LMS_DB_USERNAME}
+    password: ${LMS_DB_PASSWORD}
+  sql:
+    init:
+      mode: always
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+server:
+  port: 8080
+
+app:
+  jwt:
+    secret: ${LMS_JWT_SECRET}
+    access-token-ttl: 15m
+    refresh-token-ttl: 7d
+  cors:
+    allowed-origin: ${LMS_CORS_ORIGIN:http://localhost:3000}
