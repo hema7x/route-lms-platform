@@ -99,6 +99,9 @@ header gets 401.
 - **The model** is `ASSISTANT_MODEL`. It needs its own memory, so use a smaller one, such as `qwen2.5:1.5b`, on a small
   server.
 
+The first question after a restart can get 503, because Ollama needs up to a minute to read the model from the disk.
+Run `ollama run qwen2.5:3b "hi"` once to load it before a demo.
+
 ## Why CSRF protection is off
 
 A CSRF attack works because browsers attach cookies to requests by themselves, even to requests made by another site.
