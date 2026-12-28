@@ -10,13 +10,44 @@ Backend of a learning platform: courses, cohorts, enrollment, grading and certif
 
 The root `pom.xml` only builds the services together.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    client["Browser, Swagger UI, Postman"]
+    subgraph docker["Docker network"]
+        gateway["gateway-service<br/>Spring Cloud Gateway"]
+        lms["lms-service<br/>all business features"]
+        assistant["assistant-service<br/>prompts and embeddings"]
+        oracle[("Oracle 23ai<br/>data and lesson vectors")]
+        redis[("Redis<br/>course details cache")]
+        mailhog["MailHog<br/>catches the emails"]
+    end
+    gemini["Google Gemini"]
+
+    client -->|"HTTP, JWT, port 8080"| gateway
+    gateway -->|"/api/**"| lms
+    lms -->|"JPA, JDBC"| oracle
+    lms --> redis
+    lms -->|"SMTP"| mailhog
+    lms -->|"HTTP, X-Internal-Key"| assistant
+    assistant -->|"Spring AI"| gemini
+```
+
+Clients reach only the gateway. `assistant-service` has no database and is the only part that talks to the AI provider.
+
 ## Run everything with Docker
 
 1. Copy `.env.example` to `.env` and fill in the empty values.
 2. Run `docker compose up --build` and open http://localhost:8080/swagger-ui.html.
 
-This starts Oracle, Redis, MailHog and the three services. The first start downloads several gigabytes. Only port 8080 is open.
+This starts Oracle, Redis, MailHog and the three services. The first start downloads several gigabytes. Only port 8080 is open to
+other machines.
 The data stays in Docker volumes; `docker compose down -v` deletes it.
+
+On a server, set `SPRING_PROFILES_ACTIVE=prod`. There is no sample data then: the first start creates one admin from
+`LMS_ADMIN_EMAIL` and `LMS_ADMIN_PASSWORD`, and stops with a message when they are missing or not valid. Once an admin
+exists, both are ignored, so changing them later does not change the password.
 
 ## Run it without Docker
 
@@ -68,10 +99,11 @@ They are all in `.env.example`. Never commit `.env`.
 | `LMS_TIME_ZONE` | Docker only: the time zone of the due dates |
 | `LMS_CORS_ORIGIN` | The one frontend origin that CORS allows |
 | `LMS_SEED_PASSWORD` | `dev` only: the password of the sample users. At least 8 characters, with a letter and a digit |
+| `LMS_ADMIN_EMAIL`, `LMS_ADMIN_PASSWORD` | `prod` only: the first admin, created when the database has none. Same password rules |
 | `LMS_PUBLIC_URL` | The address people use, for the links in emails |
-| `LMS_MAIL_HOST`, `LMS_MAIL_PORT` | The mail server. MailHog by default, which only shows the emails |
-| `LMS_MAIL_AUTH`, `LMS_MAIL_USERNAME`, `LMS_MAIL_PASSWORD` | For a real mail server: `true` and its login |
-| `LMS_MAIL_FROM` | The sender of the emails |
+| `LMS_MAIL_HOST`, `LMS_MAIL_PORT` | The mail server, without Docker. Docker Compose always uses MailHog, which only shows the emails |
+| `LMS_MAIL_AUTH`, `LMS_MAIL_USERNAME`, `LMS_MAIL_PASSWORD` | Without Docker, for a real mail server: `true` and its login |
+| `LMS_MAIL_FROM` | Without Docker: the sender of the emails |
 | `ASSISTANT_INTERNAL_KEY` | The secret that both services share, for example from `openssl rand -hex 32` |
 | `ASSISTANT_URL` | Where `lms-service` finds `assistant-service`. Docker Compose sets it by itself |
 | `ASSISTANT_PROVIDER` | `google-genai` (Gemini) or `ollama` (a local model) |
@@ -123,6 +155,18 @@ key to `lessons`.
 | POST | `/api/v1/courses/{id}/ask` | STUDENT enrolled in the course | Ask the AI about the whole course. Shares the hourly limit with the lesson questions |
 | POST | `/api/v1/assignments/{id}/ai-feedback` | the course's instructor | Draft AI feedback for every ungraded submission. Returns `total`, `succeeded` and `failed` |
 
+## Postman
+
+1. Import both files from the `postman` folder and choose the environment **Route LMS**.
+2. Fill in `adminPassword`: `LMS_SEED_PASSWORD` with `dev`, `LMS_ADMIN_PASSWORD` with `prod`. Never commit or share
+   an environment that holds it. For a deployed system also change `baseUrl` and `adminEmail`.
+3. Run the folders in order, by hand or with the Collection Runner. They cover every endpoint.
+
+Each login request saves its token, and the other requests use it. The collection creates its own instructor, student
+and course, so it can run many times and needs only an admin. A certificate code reaches the student only by email, so one
+request reads it from MailHog. MailHog listens only on the machine itself: for a remote server, open a tunnel with
+`ssh -L 8025:localhost:8025 <server>`, or set `certificateCode` by hand.
+
 ## AI assistant
 
 `lms-service` calls `POST /internal/assist` on `assistant-service`, which builds the prompt and asks Gemini
@@ -137,12 +181,15 @@ header gets 401.
   instead, without a key and without changing code.
 - Without a valid `GEMINI_API_KEY` only the AI endpoints return 503.
 
-## Why CSRF protection is off
+## Short answers
+
+### 1. Why is it safe to disable CSRF in this API?
 
 A CSRF attack works because browsers attach cookies to requests by themselves, even to requests made by another site.
 This API uses no cookies: the token is in the `Authorization` header, which another site cannot read or attach.
+A forged request therefore arrives without a token and gets 401.
 
-## Course details: from four queries to one
+### 2. What was the N+1 problem in course details, and how was it fixed?
 
 The simple version used `findById`. Hibernate then ran another query for each relationship when the response
 read it, so one request cost four queries:
@@ -164,10 +211,16 @@ select c1_0.id,c1_0.created_at,c1_0.description,c1_0.instructor_id,i1_0.id,i1_0.
 The joins return each lesson once per tag, so `Course.lessons` is a `Set`: a `List` would hold duplicates.
 `CourseCatalogTests.detailsUseOneQuery` checks that it stays at one query.
 
-## Course details cache
+### 3. Why cache course details and not the course list?
+
+Course details are read often, are the same for every reader, and have one key: the course id. A change to a course
+removes exactly that one entry. The list has a different result for each mix of `q`, `level`, `tag`, `sort` and page, so
+most entries would be read once or never. Any new, renamed, published or archived course could also change any of those
+pages, so every one of them would have to be removed.
 
 Course details stay in Redis for 10 minutes, in the cache `courses`. Updating, publishing or archiving the
-course, or adding a lesson, removes it. This is the SQL log of two calls to `GET /api/v1/courses/19`:
+course, or adding a lesson, removes it before the request ends. This is the SQL log of two calls to
+`GET /api/v1/courses/19`:
 
 First call:
 
@@ -176,6 +229,13 @@ select c1_0.id,c1_0.created_at,c1_0.description,c1_0.instructor_id,i1_0.id,i1_0.
 ```
 
 Second call: no SQL at all. `CourseCacheTests` checks this against a real Redis server.
+
+### 4. What happens to the LMS when assistant-service is down?
+
+Only the AI features stop. A question gets 503 `ASSISTANT_UNAVAILABLE` after at most 2 seconds without a connection, or 20
+seconds without an answer. Feedback drafts are counted as `failed`, and the instructor can still grade by hand. No
+transaction or database connection is held during the call, so a slow assistant cannot block the others. Login, courses,
+enrollment, grading and certificates keep working.
 
 ## Why the report never joins strings into SQL
 
