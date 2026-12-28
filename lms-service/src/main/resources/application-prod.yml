@@ -1,3 +1,8 @@
+app:
+  admin:
+    email: ${LMS_ADMIN_EMAIL:}
+    password: ${LMS_ADMIN_PASSWORD:}
+
 logging:
   level:
     root: info

@@ -62,6 +62,8 @@ services:
       LMS_JWT_SECRET: ${LMS_JWT_SECRET:?set it in .env}
       LMS_CORS_ORIGIN: ${LMS_CORS_ORIGIN:-http://localhost:3000}
       LMS_SEED_PASSWORD: ${LMS_SEED_PASSWORD:-}
+      LMS_ADMIN_EMAIL: ${LMS_ADMIN_EMAIL:-}
+      LMS_ADMIN_PASSWORD: ${LMS_ADMIN_PASSWORD:-}
       LMS_MAIL_HOST: mailhog
       LMS_MAIL_PORT: 1025
       LMS_PUBLIC_URL: ${LMS_PUBLIC_URL:-http://localhost:8080}
