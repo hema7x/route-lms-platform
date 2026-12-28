@@ -3,6 +3,32 @@ spring:
     name: assistant-service
   profiles:
     default: dev
+  config:
+    # Local settings at the repository root (not committed). See .env.example.
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+  ai:
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      chat:
+        model: ${ASSISTANT_MODEL:qwen2.5:3b}
+        # Low, because answers must stay close to the given text.
+        temperature: 0.2
+        # Room for a long lesson. Ollama silently cuts off what does not fit.
+        num-ctx: 8192
+        num-predict: 600
+    retry:
+      # lms-service stops waiting after its own timeout, so retries here would only keep the model busy.
+      max-attempts: 1
+  http:
+    clients:
+      connect-timeout: 2s
+      read-timeout: 90s
 
 server:
   port: 8081
+
+app:
+  # Shared secret: only lms-service may call this service.
+  internal-key: ${ASSISTANT_INTERNAL_KEY}
