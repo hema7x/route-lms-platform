@@ -116,8 +116,7 @@ They are all in `.env.example`. Never commit `.env`.
 
 ![ERD](docs/erd.png)
 
-Not in the diagram: `lesson_chunks`, which holds the lesson parts and their vectors for the AI search. It has a foreign
-key to `lessons`.
+`lesson_chunks` holds the lesson parts and their vectors for the AI search.
 
 ## Endpoints
 
