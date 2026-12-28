@@ -17,7 +17,7 @@ public class CourseReader {
 
     @Transactional(readOnly = true)
     public CourseDetailsResponse load(Long id) {
-        return courses.findById(id).map(CourseDetailsResponse::from).orElseThrow(CourseReader::notFound);
+        return courses.findWithDetailsById(id).map(CourseDetailsResponse::from).orElseThrow(CourseReader::notFound);
     }
 
     static ApiException notFound() {

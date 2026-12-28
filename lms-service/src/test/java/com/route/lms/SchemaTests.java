@@ -57,7 +57,7 @@ class SchemaTests {
         RefreshToken token = save(RefreshToken.builder().token("schema-test-token").user(student)
                 .expiresAt(LocalDateTime.now().plusDays(7)).build());
         LessonProgress progress = save(LessonProgress.builder().enrollment(enrollment)
-                .lesson(course.getLessons().getFirst()).build());
+                .lesson(course.getLessons().iterator().next()).build());
         Assignment assignment = save(assignment(LatePolicy.FIXED_PENALTY, 10));
         Submission submission = save(Submission.builder().assignment(assignment).student(student)
                 .content("answer").late(true).score(new BigDecimal("80.50"))

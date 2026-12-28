@@ -6,6 +6,8 @@ import com.route.lms.user.entity.Role;
 import com.route.lms.user.entity.User;
 import com.route.lms.user.repository.UserRepository;
 import jakarta.persistence.EntityManager;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,13 +19,14 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
+@SpringBootTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 @AutoConfigureMockMvc
 @Transactional
 class CourseCatalogTests {
@@ -135,6 +138,21 @@ class CourseCatalogTests {
         call(HttpMethod.PATCH, "/" + id + "/publish", owner, null);
         call(HttpMethod.GET, "/" + id, student, null).andExpect(status().isOk());
         call(HttpMethod.GET, "/abc", student, null).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void detailsUseOneQuery() throws Exception {
+        int id = createdId("Zz Catalog I");
+        for (int order = 1; order <= 3; order++) {
+            lesson(owner, id, order);
+        }
+        em.flush();
+        em.clear();
+        Statistics statistics = em.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
+        statistics.clear();
+        call(HttpMethod.GET, "/" + id, owner, null).andExpect(jsonPath("$.lessons", hasSize(3)))
+                .andExpect(jsonPath("$.tags", hasSize(2)));
+        assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
     }
 
     @Test
