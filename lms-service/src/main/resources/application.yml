@@ -12,6 +12,15 @@ spring:
     url: ${LMS_DB_URL}
     username: ${LMS_DB_USERNAME}
     password: ${LMS_DB_PASSWORD}
+  data:
+    redis:
+      host: ${LMS_REDIS_HOST:localhost}
+      port: ${LMS_REDIS_PORT:6379}
+      # Short, because requests fall back to the database when Redis is down.
+      connect-timeout: 500ms
+      timeout: 500ms
+      repositories:
+        enabled: false
   sql:
     init:
       mode: always

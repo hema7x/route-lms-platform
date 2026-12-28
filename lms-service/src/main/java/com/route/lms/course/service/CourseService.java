@@ -1,5 +1,6 @@
 package com.route.lms.course.service;
 
+import com.route.lms.common.config.CacheConfig;
 import com.route.lms.common.dto.PageResponse;
 import com.route.lms.common.error.ApiException;
 import com.route.lms.common.security.AuthenticatedUser;
@@ -18,6 +19,7 @@ import com.route.lms.course.repository.LessonRepository;
 import com.route.lms.user.entity.Role;
 import com.route.lms.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -45,6 +47,7 @@ public class CourseService {
         return save(course);
     }
 
+    @CacheEvict(cacheNames = CacheConfig.COURSES, key = "#id")
     @Transactional
     public CourseDetailsResponse update(Long id, CourseRequest request, AuthenticatedUser user) {
         Course course = findEditable(id, user);
@@ -52,6 +55,7 @@ public class CourseService {
         return save(course);
     }
 
+    @CacheEvict(cacheNames = CacheConfig.COURSES, key = "#courseId")
     @Transactional
     public LessonResponse addLesson(Long courseId, LessonRequest request, AuthenticatedUser user) {
         Course course = findEditable(courseId, user);
@@ -68,6 +72,7 @@ public class CourseService {
         }
     }
 
+    @CacheEvict(cacheNames = CacheConfig.COURSES, key = "#id")
     @Transactional
     public CourseDetailsResponse publish(Long id, AuthenticatedUser user) {
         Course course = findOwned(id, user);
@@ -82,6 +87,7 @@ public class CourseService {
         return save(course);
     }
 
+    @CacheEvict(cacheNames = CacheConfig.COURSES, key = "#id")
     @Transactional
     public CourseDetailsResponse archive(Long id, AuthenticatedUser user) {
         Course course = findOwned(id, user);

@@ -11,7 +11,8 @@ The root `pom.xml` only builds both services together.
 
 ## Run it locally
 
-You need JDK 21 and Oracle Database Free with an empty schema user.
+You need JDK 21 and Oracle Database Free with an empty schema user. Redis is optional here: without it the
+application logs a warning and reads from the database.
 
 1. Create the user in `FREEPDB1` as an administrator:
 
@@ -41,7 +42,8 @@ which is the default, also adds sample data to an empty database: `admin@route.t
 ./mvnw test
 ```
 
-The `lms-service` tests use the Oracle database from `.env` and roll back what they insert.
+The `lms-service` tests use the Oracle database from `.env` and remove what they insert. The cache tests
+start their own Redis server.
 
 ## Database
 
@@ -57,3 +59,45 @@ The `lms-service` tests use the Oracle database from `.env` and roll back what t
 | POST | `/api/v1/auth/logout` | any user | Revoke the user's refresh tokens |
 | GET | `/api/v1/users/me` | any user | The logged-in user's details |
 | POST | `/api/v1/admin/users` | ADMIN | Create an instructor |
+| GET | `/api/v1/courses` | any user | Published courses. Filters: `q`, `level`, `tag`. Paging: `page`, `size` (10, at most 50). `sort=title` or `newest` |
+| GET | `/api/v1/courses/{id}` | any user | Course with tags and lessons. A draft is visible only to its instructor and admins |
+| POST | `/api/v1/courses` | INSTRUCTOR, ADMIN | Create a draft course |
+| PUT | `/api/v1/courses/{id}` | the course's instructor, ADMIN | Update a course that is not archived |
+| POST | `/api/v1/courses/{id}/lessons` | the course's instructor, ADMIN | Add a lesson |
+| PATCH | `/api/v1/courses/{id}/publish` | the course's instructor, ADMIN | Publish a draft that has a lesson |
+| PATCH | `/api/v1/courses/{id}/archive` | the course's instructor, ADMIN | Archive a published course |
+
+## Course details: from four queries to one
+
+The simple version used `findById`. Hibernate then ran another query for each relationship when the response
+read it, so one request cost four queries:
+
+```sql
+select c1_0.id,c1_0.created_at,c1_0.description,c1_0.instructor_id,c1_0.course_level,c1_0.prerequisite_id,c1_0.status,c1_0.title,c1_0.updated_at from courses c1_0 where c1_0.id=?
+select u1_0.id,u1_0.created_at,u1_0.email,u1_0.full_name,u1_0.password,u1_0.phone,u1_0.role from users u1_0 where u1_0.id=?
+select t1_0.course_id,t1_1.id,t1_1.name from course_tags t1_0 join tags t1_1 on t1_1.id=t1_0.tag_id where t1_0.course_id=?
+select l1_0.course_id,l1_0.id,l1_0.content,l1_0.duration_minutes,l1_0.order_index,l1_0.title from lessons l1_0 where l1_0.course_id=? order by l1_0.order_index
+```
+
+`@EntityGraph(attributePaths = {"instructor", "tags", "lessons"})` on `CourseRepository.findWithDetailsById`
+loads everything in one query:
+
+```sql
+select c1_0.id,c1_0.created_at,c1_0.description,c1_0.instructor_id,i1_0.id,i1_0.created_at,i1_0.email,i1_0.full_name,i1_0.password,i1_0.phone,i1_0.role,l1_0.course_id,l1_0.id,l1_0.content,l1_0.duration_minutes,l1_0.order_index,l1_0.title,c1_0.course_level,c1_0.prerequisite_id,c1_0.status,t1_0.course_id,t1_1.id,t1_1.name,c1_0.title,c1_0.updated_at from courses c1_0 join users i1_0 on i1_0.id=c1_0.instructor_id left join lessons l1_0 on c1_0.id=l1_0.course_id left join course_tags t1_0 on c1_0.id=t1_0.course_id left join tags t1_1 on t1_1.id=t1_0.tag_id where c1_0.id=? order by l1_0.order_index
+```
+
+The joins return each lesson once per tag, so `Course.lessons` is a `Set`: a `List` would hold duplicates.
+`CourseCatalogTests.detailsUseOneQuery` checks that it stays at one query.
+
+## Course details cache
+
+Course details stay in Redis for 10 minutes, in the cache `courses`. Updating, publishing or archiving the
+course, or adding a lesson, removes it. This is the SQL log of two calls to `GET /api/v1/courses/19`:
+
+First call:
+
+```sql
+select c1_0.id,c1_0.created_at,c1_0.description,c1_0.instructor_id,i1_0.id,i1_0.created_at,i1_0.email,i1_0.full_name,i1_0.password,i1_0.phone,i1_0.role,l1_0.course_id,l1_0.id,l1_0.content,l1_0.duration_minutes,l1_0.order_index,l1_0.title,c1_0.course_level,c1_0.prerequisite_id,c1_0.status,t1_0.course_id,t1_1.id,t1_1.name,c1_0.title,c1_0.updated_at from courses c1_0 join users i1_0 on i1_0.id=c1_0.instructor_id left join lessons l1_0 on c1_0.id=l1_0.course_id left join course_tags t1_0 on c1_0.id=t1_0.course_id left join tags t1_1 on t1_1.id=t1_0.tag_id where c1_0.id=? order by l1_0.order_index
+```
+
+Second call: no SQL at all. `CourseCacheTests` checks this against a real Redis server.
