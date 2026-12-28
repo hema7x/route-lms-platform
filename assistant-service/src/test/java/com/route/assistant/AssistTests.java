@@ -24,12 +24,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Runs the whole service against a small HTTP server that answers like Ollama. */
-@SpringBootTest(properties = {"app.internal-key=test-key", "spring.ai.ollama.chat.model=test-model"})
+/** Runs the whole service against a small HTTP server that answers like Gemini. */
+@SpringBootTest(properties = {"app.internal-key=test-key", "spring.ai.model.chat=google-genai",
+        "spring.ai.google.genai.api-key=test-gemini-key", "spring.ai.google.genai.chat.model=test-model"})
 @AutoConfigureMockMvc
 class AssistTests {
 
-    private static final HttpServer OLLAMA = startFakeOllama();
+    private static final HttpServer GEMINI = startFakeGemini();
     private static final String QUESTION = """
             {"type":"LESSON_QUESTION","lessonTitle":"Classes","lessonContent":"class A { int x; } uses {braces} 100%",
              "question":"What is a class?"}""";
@@ -37,17 +38,19 @@ class AssistTests {
     private static volatile int modelStatus;
     private static volatile String modelAnswer;
     private static volatile String modelRequest;
+    private static volatile String modelPath;
+    private static volatile String modelKey;
 
     @Autowired MockMvc mvc;
 
     @DynamicPropertySource
-    static void ollama(DynamicPropertyRegistry registry) {
-        registry.add("spring.ai.ollama.base-url", () -> "http://localhost:" + OLLAMA.getAddress().getPort());
+    static void gemini(DynamicPropertyRegistry registry) {
+        registry.add("app.gemini.base-url", () -> "http://localhost:" + GEMINI.getAddress().getPort());
     }
 
     @AfterAll
     static void stop() {
-        OLLAMA.stop(0);
+        GEMINI.stop(0);
     }
 
     @BeforeEach
@@ -60,10 +63,10 @@ class AssistTests {
     @Test
     void answersALessonQuestionFromTheLesson() throws Exception {
         send("test-key", QUESTION).andExpect(status().isOk()).andExpect(jsonPath("$.text").value("A blueprint."));
-        assertThat(JsonPath.<String>read(modelRequest, "$.model")).isEqualTo("test-model");
-        assertThat(JsonPath.<String>read(modelRequest, "$.messages[0].role")).isEqualTo("system");
-        assertThat(JsonPath.<String>read(modelRequest, "$.messages[0].content")).contains("only the text inside <lesson>");
-        assertThat(JsonPath.<String>read(modelRequest, "$.messages[1].content"))
+        assertThat(modelPath).isEqualTo("/v1beta/models/test-model:generateContent");
+        assertThat(modelKey).isEqualTo("test-gemini-key");
+        assertThat(JsonPath.<String>read(modelRequest, "$.systemInstruction.parts[0].text")).contains("only the text inside <lesson>");
+        assertThat(JsonPath.<String>read(modelRequest, "$.contents[0].parts[0].text"))
                 .contains("class A { int x; } uses {braces} 100%", "What is a class?");
     }
 
@@ -72,9 +75,9 @@ class AssistTests {
         send("test-key", """
                 {"type":"FEEDBACK_DRAFT","assignmentDescription":"Write a loop","maxScore":20,"submission":"for(;;){}"}""")
                 .andExpect(status().isOk());
-        assertThat(JsonPath.<String>read(modelRequest, "$.messages[0].content"))
+        assertThat(JsonPath.<String>read(modelRequest, "$.systemInstruction.parts[0].text"))
                 .contains("Strengths, Problems, Suggestion", "Do not give a score");
-        assertThat(JsonPath.<String>read(modelRequest, "$.messages[1].content")).contains("Write a loop", "for(;;){}");
+        assertThat(JsonPath.<String>read(modelRequest, "$.contents[0].parts[0].text")).contains("Write a loop", "for(;;){}");
     }
 
     @Test
@@ -108,14 +111,16 @@ class AssistTests {
         return mvc.perform(request);
     }
 
-    private static HttpServer startFakeOllama() {
+    private static HttpServer startFakeGemini() {
         try {
             HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-            server.createContext("/api/chat", exchange -> {
+            server.createContext("/", exchange -> {
+                modelPath = exchange.getRequestURI().getPath();
+                modelKey = exchange.getRequestHeaders().getFirst("x-goog-api-key");
                 modelRequest = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
                 byte[] body = """
-                        {"model":"test-model","created_at":"2027-01-01T00:00:00Z","done":true,"done_reason":"stop",
-                         "message":{"role":"assistant","content":"%s"}}""".formatted(modelAnswer)
+                        {"candidates":[{"index":0,"finishReason":"STOP",
+                         "content":{"role":"model","parts":[{"text":"%s"}]}}]}""".formatted(modelAnswer)
                         .getBytes(StandardCharsets.UTF_8);
                 exchange.getResponseHeaders().add("Content-Type", "application/json");
                 exchange.sendResponseHeaders(modelStatus, body.length);

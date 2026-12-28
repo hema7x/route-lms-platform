@@ -9,17 +9,36 @@ spring:
       - optional:file:.env[.properties]
       - optional:file:../.env[.properties]
   ai:
+    model:
+      # Which AI provider answers: google-genai (Gemini) or ollama (a local model, no key needed).
+      chat: ${ASSISTANT_PROVIDER:google-genai}
+      # Only chat is used. Without these lines the starters would also create their other models.
+      embedding: none
+      embedding.text: none
+      embedding.multimodal: none
+      image: none
+      moderation: none
+      audio.speech: none
+      audio.transcription: none
+      decision: none
+    google:
+      genai:
+        api-key: ${GEMINI_API_KEY:}
+        chat:
+          model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
+          # Low, because answers must stay close to the given text.
+          temperature: 0.2
+          max-output-tokens: 2048
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
       chat:
-        model: ${ASSISTANT_MODEL:qwen2.5:3b}
-        # Low, because answers must stay close to the given text.
+        model: ${OLLAMA_MODEL:qwen2.5:3b}
         temperature: 0.2
         # Room for a long lesson. Ollama silently cuts off what does not fit.
         num-ctx: 8192
         num-predict: 600
     retry:
-      # lms-service stops waiting after its own timeout, so retries here would only keep the model busy.
+      # lms-service stops waiting after its own timeout, so retries here would only waste the quota.
       max-attempts: 1
   http:
     clients:
@@ -32,3 +51,6 @@ server:
 app:
   # Shared secret: only lms-service may call this service.
   internal-key: ${ASSISTANT_INTERNAL_KEY}
+  gemini:
+    # As long as lms-service waits for a feedback draft.
+    timeout: 90s
