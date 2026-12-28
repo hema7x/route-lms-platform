@@ -61,7 +61,7 @@ class EnrollmentServiceTests {
         Course course = Course.builder().id(4L).title("Spring Boot")
                 .prerequisite(Course.builder().id(PREREQUISITE).build()).build();
         cohort = Cohort.builder().id(COHORT).name("Feb 2027").course(course).capacity(2).build();
-        when(cohortService.get(COHORT)).thenReturn(cohort);
+        when(cohortService.getForEnrollment(COHORT)).thenReturn(cohort);
         when(users.findById(STUDENT))
                 .thenReturn(Optional.of(User.builder().id(STUDENT).fullName("Sara Ali").build()));
         when(enrollments.saveAndFlush(any())).thenAnswer(call -> {

@@ -153,3 +153,10 @@ Second call: no SQL at all. `CourseCacheTests` checks this against a real Redis 
 data. If the SQL were built as `"... HAVING SUM(enrolled_count) >= " + value`, the text of the caller would become
 part of the command. A value such as `0 UNION SELECT id, email, password, 0, 0, 0 FROM users` would then run as
 SQL and could return the password hashes of every user. That is SQL injection.
+
+## Bonus tasks
+
+- **Last-seat protection.** Enrolling raises the `@Version` of the cohort, so of all enrollments that run at the same
+  moment only one can commit. The others run once more with the new seat count. If that second try also loses, the
+  answer is 409 `CONCURRENT_CHANGE`. `LastSeatTests` starts 10 enrollments at once for one free seat, and exactly 1
+  succeeds. Without the version all 10 did.

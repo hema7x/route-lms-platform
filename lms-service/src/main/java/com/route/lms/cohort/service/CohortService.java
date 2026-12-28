@@ -59,7 +59,16 @@ public class CohortService {
     /** The cohort with its course already loaded, or 404. */
     @Transactional(readOnly = true)
     public Cohort get(Long id) {
-        return cohorts.findWithCourseById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "COHORT_NOT_FOUND", "Cohort not found"));
+        return cohorts.findWithCourseById(id).orElseThrow(CohortService::notFound);
+    }
+
+    /** Like get, but of all transactions that enroll in the cohort at the same time, only one can commit. */
+    @Transactional
+    public Cohort getForEnrollment(Long id) {
+        return cohorts.findForEnrollmentById(id).orElseThrow(CohortService::notFound);
+    }
+
+    private static ApiException notFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "COHORT_NOT_FOUND", "Cohort not found");
     }
 }

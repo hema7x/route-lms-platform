@@ -22,8 +22,10 @@ import com.route.lms.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.resilience.annotation.Retryable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,10 +44,14 @@ public class EnrollmentService {
     private final UserRepository users;
     private final ApplicationEventPublisher events;
 
-    /** The order of the checks is part of the API: the first rule that fails decides the answer. */
+    /**
+     * The order of the checks is part of the API: the first rule that fails decides the answer.
+     * When another student enrolls at the same moment, everything runs once more in a new transaction.
+     */
+    @Retryable(includes = OptimisticLockingFailureException.class, maxRetries = 1)
     @Transactional
     public EnrollmentResponse enroll(Long cohortId, Long studentId) {
-        Cohort cohort = cohortService.get(cohortId);
+        Cohort cohort = cohortService.getForEnrollment(cohortId);
         if (cohort.getStatus() != CohortStatus.OPEN) {
             throw new ApiException(HttpStatus.CONFLICT, "COHORT_NOT_OPEN", "This cohort is not open for enrollment");
         }

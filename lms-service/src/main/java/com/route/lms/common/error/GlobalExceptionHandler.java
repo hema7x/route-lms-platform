@@ -3,6 +3,7 @@ package com.route.lms.common.error;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -47,6 +48,13 @@ public class GlobalExceptionHandler {
     ResponseEntity<ErrorResponse> handleConflict(DataIntegrityViolationException e, HttpServletRequest request) {
         log.warn("Constraint violation on {} {}", request.getMethod(), request.getRequestURI(), e);
         return build(HttpStatus.CONFLICT, "CONFLICT", "The request conflicts with existing data", request, null);
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ErrorResponse> handleConcurrentChange(OptimisticLockingFailureException e,
+                                                         HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, "CONCURRENT_CHANGE", "Someone changed this at the same time. Try again",
+                request, null);
     }
 
     @ExceptionHandler
