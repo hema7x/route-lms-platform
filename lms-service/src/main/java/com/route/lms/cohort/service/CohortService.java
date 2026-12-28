@@ -49,6 +49,13 @@ public class CohortService {
         return CohortResponse.from(cohort);
     }
 
+    /** Assignments, submissions and grades are final once the cohort is completed or cancelled. */
+    public void requireNotEnded(Cohort cohort) {
+        if (cohort.getStatus() == CohortStatus.COMPLETED || cohort.getStatus() == CohortStatus.CANCELLED) {
+            throw new ApiException(HttpStatus.CONFLICT, "COHORT_ENDED", "This cohort has ended");
+        }
+    }
+
     /** The cohort with its course already loaded, or 404. */
     @Transactional(readOnly = true)
     public Cohort get(Long id) {

@@ -73,6 +73,10 @@ start their own Redis server.
 | DELETE | `/api/v1/enrollments/{id}` | the enrolled student | Withdraw, which frees the seat |
 | GET | `/api/v1/enrollments/me` | STUDENT | My enrollments with progress |
 | POST | `/api/v1/enrollments/{id}/lessons/{lessonId}/complete` | the enrolled student | Complete a lesson. Calling it again returns the same record |
+| POST | `/api/v1/cohorts/{id}/assignments` | the course's instructor | Create an assignment |
+| POST | `/api/v1/assignments/{id}/submissions` | STUDENT with an active enrollment | Submit once. Late work follows the assignment's late policy |
+| GET | `/api/v1/submissions/{id}` | its student, the course's instructor, ADMIN | View a submission. Everyone else gets 404 |
+| PUT | `/api/v1/submissions/{id}/grade` | the course's instructor | Grade it, or correct the grade until the cohort ends |
 
 ## Course details: from four queries to one
 
