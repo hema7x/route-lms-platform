@@ -99,6 +99,11 @@ header gets 401.
 - **The model** is `ASSISTANT_MODEL`. It needs its own memory, so use a smaller one, such as `qwen2.5:1.5b`, on a small
   server.
 
+## Why CSRF protection is off
+
+A CSRF attack works because browsers attach cookies to requests by themselves, even to requests made by another site.
+This API uses no cookies: the token is in the `Authorization` header, which another site cannot read or attach.
+
 ## Course details: from four queries to one
 
 The simple version used `findById`. Hibernate then ran another query for each relationship when the response
