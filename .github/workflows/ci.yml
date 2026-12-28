@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # These values protect nothing: the database lives only as long as this job.
+    env:
+      LMS_DB_URL: jdbc:oracle:thin:@//localhost:1521/FREEPDB1
+      LMS_DB_USERNAME: ROUTE_LMS
+      LMS_DB_PASSWORD: ci_only_password1
+      LMS_JWT_SECRET: ci-only-secret-of-more-than-32-characters
+      LMS_SEED_PASSWORD: CiOnly-2027
+      ASSISTANT_INTERNAL_KEY: ci-only-key
+    services:
+      oracle:
+        image: gvenzl/oracle-free:23.26.4-slim-faststart
+        env:
+          ORACLE_RANDOM_PASSWORD: "yes"
+          APP_USER: ROUTE_LMS
+          APP_USER_PASSWORD: ci_only_password1
+        ports:
+          - 1521:1521
+        options: >-
+          --health-cmd healthcheck.sh
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - name: Build and test
+        run: ./mvnw -B -ntp verify
+      - name: Build the lms-service image
+        run: docker build -t route-lms/lms-service lms-service
+      - name: Build the assistant-service image
+        run: docker build -t route-lms/assistant-service assistant-service

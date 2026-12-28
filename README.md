@@ -9,10 +9,18 @@ Backend of a learning platform: courses, cohorts, enrollment, grading and certif
 
 The root `pom.xml` only builds both services together.
 
-## Run it locally
+## Run everything with Docker
 
-You need JDK 21, Oracle Database Free with an empty schema user, and [Ollama](https://ollama.com) for the AI
-features. Redis is optional here: without it the
+1. Copy `.env.example` to `.env` and fill in the empty values.
+2. Run `docker compose up --build` and open http://localhost:8080/swagger-ui.html.
+
+This starts Oracle, Redis and both services. The first start downloads several gigabytes. Only port 8080 is open.
+The data stays in Docker volumes; `docker compose down -v` deletes it.
+
+## Run it without Docker
+
+You need JDK 21, Oracle Database Free with an empty schema user, and a
+[Gemini API key](https://aistudio.google.com/apikey) for the AI features. Redis is optional here: without it the
 application logs a warning and reads from the database.
 
 1. Create the user in `FREEPDB1` as an administrator:
@@ -23,15 +31,14 @@ application logs a warning and reads from the database.
    ```
 
 2. Copy `.env.example` to `.env` and fill in the empty values.
-3. Download the AI model once: `ollama pull qwen2.5:3b`
-4. Run the services, each in its own terminal:
+3. Run the services, each in its own terminal:
 
    ```
    ./mvnw -pl lms-service spring-boot:run
    ./mvnw -pl assistant-service spring-boot:run
    ```
 
-5. Open http://localhost:8080/swagger-ui.html, log in, and paste the access token into **Authorize**.
+4. Open http://localhost:8080/swagger-ui.html, log in, and paste the access token into **Authorize**.
 
 The tables are created at startup from `lms-service/src/main/resources/schema.sql`. The `dev` profile,
 which is the default, also adds sample data to an empty database: `admin@route.test`, `mona@route.test` and
@@ -45,7 +52,7 @@ which is the default, also adds sample data to an empty database: `admin@route.t
 ```
 
 The `lms-service` tests use the Oracle database from `.env` and remove what they insert. The cache tests
-start their own Redis server. No test needs Ollama: the `assistant-service` tests use a small fake server.
+start their own Redis server. No test calls Gemini: the `assistant-service` tests use a small fake server.
 
 ## Database
 
@@ -88,19 +95,17 @@ start their own Redis server. No test needs Ollama: the `assistant-service` test
 
 ## AI assistant
 
-`lms-service` calls `POST /internal/assist` on `assistant-service`, which builds the prompt and asks a local model
-through Ollama. Both services hold the same `ASSISTANT_INTERNAL_KEY`. A request without it in the `X-Internal-Key`
+`lms-service` calls `POST /internal/assist` on `assistant-service`, which builds the prompt and asks Gemini
+through Spring AI. Both services hold the same `ASSISTANT_INTERNAL_KEY`. A request without it in the `X-Internal-Key`
 header gets 401.
 
 - **Questions** wait at most 20 seconds. After that, or when the assistant is down, the answer is 503
   `ASSISTANT_UNAVAILABLE`. The rest of the LMS keeps working.
 - **Feedback drafts** run on virtual threads, at most 5 at a time, with 90 seconds for each. One failed draft does not
   stop the others. Only the instructor sees a draft, and the AI never sets a score.
-- **The model** is `ASSISTANT_MODEL`. It needs its own memory, so use a smaller one, such as `qwen2.5:1.5b`, on a small
-  server.
-
-The first question after a restart can get 503, because Ollama needs up to a minute to read the model from the disk.
-Run `ollama run qwen2.5:3b "hi"` once to load it before a demo.
+- **The provider** is Gemini by default. `ASSISTANT_PROVIDER=ollama` uses a local [Ollama](https://ollama.com) model
+  instead, without a key and without changing code.
+- Without a valid `GEMINI_API_KEY` only the AI endpoints return 503.
 
 ## Why CSRF protection is off
 

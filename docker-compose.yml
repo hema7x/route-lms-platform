@@ -1,0 +1,75 @@
+# The whole system: docker compose up --build
+# Secrets come from .env (see .env.example). Only lms-service is reachable from outside.
+name: route-lms
+
+services:
+  oracle:
+    image: gvenzl/oracle-free:23.26.4-slim-faststart
+    environment:
+      ORACLE_RANDOM_PASSWORD: "yes"
+      APP_USER: ${LMS_DB_USERNAME:?set it in .env}
+      APP_USER_PASSWORD: ${LMS_DB_PASSWORD:?set it in .env}
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 3m
+    restart: unless-stopped
+
+  redis:
+    image: redis:8.6-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  assistant-service:
+    build: ./assistant-service
+    image: route-lms/assistant-service
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      ASSISTANT_INTERNAL_KEY: ${ASSISTANT_INTERNAL_KEY:?set it in .env}
+      ASSISTANT_PROVIDER: ${ASSISTANT_PROVIDER:-google-genai}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+    mem_limit: 512m
+    restart: unless-stopped
+
+  lms-service:
+    build: ./lms-service
+    image: route-lms/lms-service
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      # Due dates have no time zone, so the clock of the container must be the local one.
+      TZ: ${LMS_TIME_ZONE:-Africa/Cairo}
+      LMS_DB_URL: jdbc:oracle:thin:@//oracle:1521/FREEPDB1
+      LMS_DB_USERNAME: ${LMS_DB_USERNAME}
+      LMS_DB_PASSWORD: ${LMS_DB_PASSWORD}
+      LMS_REDIS_HOST: redis
+      LMS_REDIS_PORT: 6379
+      LMS_JWT_SECRET: ${LMS_JWT_SECRET:?set it in .env}
+      LMS_CORS_ORIGIN: ${LMS_CORS_ORIGIN:-http://localhost:3000}
+      LMS_SEED_PASSWORD: ${LMS_SEED_PASSWORD:-}
+      ASSISTANT_URL: http://assistant-service:8081
+      ASSISTANT_INTERNAL_KEY: ${ASSISTANT_INTERNAL_KEY}
+    ports:
+      - "8080:8080"
+    depends_on:
+      oracle:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      assistant-service:
+        condition: service_started
+    mem_limit: 768m
+    restart: unless-stopped
+
+volumes:
+  oracle-data:
