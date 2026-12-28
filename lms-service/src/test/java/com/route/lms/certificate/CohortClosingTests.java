@@ -1,5 +1,6 @@
 package com.route.lms.certificate;
 
+import com.route.lms.IntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import com.route.lms.assignment.entity.Assignment;
 import com.route.lms.assignment.entity.LatePolicy;
@@ -20,7 +21,6 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpMethod;
 import org.springframework.test.context.event.ApplicationEvents;
@@ -43,7 +43,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
+@IntegrationTest
 @AutoConfigureMockMvc
 @Transactional
 @RecordApplicationEvents

@@ -1,5 +1,6 @@
 package com.route.lms.journey;
 
+import com.route.lms.IntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import com.route.lms.assistant.client.AssistantClient;
 import com.route.lms.auth.service.TokenService;
@@ -8,7 +9,6 @@ import com.route.lms.user.entity.User;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -24,7 +24,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 /** The whole life of a student, through the API only. The one mock is the call to assistant-service. */
-@SpringBootTest
+@IntegrationTest
 @AutoConfigureMockMvc
 @Transactional
 class StudentJourneyTests {

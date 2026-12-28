@@ -1,5 +1,6 @@
 package com.route.lms.auth;
 
+import com.route.lms.IntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import com.route.lms.auth.service.TokenService;
 import com.route.lms.user.entity.RefreshToken;
@@ -9,7 +10,6 @@ import com.route.lms.user.repository.RefreshTokenRepository;
 import com.route.lms.user.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -33,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
+@IntegrationTest
 @AutoConfigureMockMvc
 @Transactional
 class AuthFlowTests {

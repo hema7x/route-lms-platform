@@ -1,5 +1,6 @@
 package com.route.lms.course;
 
+import com.route.lms.IntegrationTest;
 import com.route.lms.common.security.AuthenticatedUser;
 import com.route.lms.course.dto.CourseDetailsResponse;
 import com.route.lms.course.dto.CourseRequest;
@@ -18,41 +19,15 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.test.context.DynamicPropertyRegistrar;
-import redis.embedded.RedisServer;
 
-import java.io.IOException;
-import java.net.ServerSocket;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Not transactional: the cache changes only when a transaction commits. The data is deleted afterwards. */
-@SpringBootTest
+@IntegrationTest
 class CourseCacheTests {
-
-    @TestConfiguration
-    static class EmbeddedRedis {
-
-        @Bean(initMethod = "start", destroyMethod = "stop")
-        RedisServer redisServer() throws IOException {
-            try (ServerSocket free = new ServerSocket(0)) {
-                return new RedisServer(free.getLocalPort());
-            }
-        }
-
-        @Bean
-        DynamicPropertyRegistrar redisProperties(RedisServer server) {
-            return registry -> {
-                registry.add("spring.data.redis.host", () -> "localhost");
-                registry.add("spring.data.redis.port", () -> server.ports().getFirst());
-            };
-        }
-    }
 
     @Autowired CourseService courseService;
     @Autowired CourseRepository courses;

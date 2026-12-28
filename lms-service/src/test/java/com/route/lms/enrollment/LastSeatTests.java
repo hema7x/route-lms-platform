@@ -1,5 +1,6 @@
 package com.route.lms.enrollment;
 
+import com.route.lms.IntegrationTest;
 import com.route.lms.cohort.entity.Cohort;
 import com.route.lms.common.error.ApiException;
 import com.route.lms.course.entity.Course;
@@ -12,7 +13,6 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -28,7 +28,7 @@ import java.util.concurrent.Future;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Not transactional, because each enrollment needs its own real transaction. The data is deleted afterwards. */
-@SpringBootTest
+@IntegrationTest
 class LastSeatTests {
 
     private static final int STUDENTS = 10;

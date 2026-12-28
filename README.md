@@ -52,8 +52,8 @@ which is the default, also adds sample data to an empty database: `admin@route.t
 ./mvnw test
 ```
 
-The `lms-service` tests use the Oracle database from `.env` and remove what they insert. The cache tests
-start their own Redis server. No test calls Gemini: the `assistant-service` tests use a small fake server.
+Docker must be running: the `lms-service` tests start their own Oracle and Redis containers and need no `.env`.
+No test calls Gemini: the `assistant-service` tests use a small fake server.
 
 ## Database
 
@@ -167,3 +167,5 @@ SQL and could return the password hashes of every user. That is SQL injection.
 - **Email notifications.** A student gets an email after enrolling, and one with the certificate code and its
   verification link after passing. Emails are sent after the commit, on another thread. A mail server that is down is
   only logged. With Docker Compose, MailHog shows every email at http://localhost:8025.
+- **Testcontainers.** Every `@SpringBootTest` of `lms-service` runs against real Oracle and Redis containers, on a
+  developer machine and in GitHub Actions. They use the same images as `docker-compose.yml`.

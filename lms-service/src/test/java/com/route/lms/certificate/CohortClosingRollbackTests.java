@@ -1,5 +1,6 @@
 package com.route.lms.certificate;
 
+import com.route.lms.IntegrationTest;
 import com.route.lms.certificate.service.CohortClosingService;
 import com.route.lms.certificate.service.VerificationCodeGenerator;
 import com.route.lms.assignment.entity.Assignment;
@@ -18,7 +19,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -36,7 +36,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /** Not transactional, because it checks what the service itself rolls back. The data is deleted afterwards. */
-@SpringBootTest
+@IntegrationTest
 class CohortClosingRollbackTests {
 
     @MockitoBean VerificationCodeGenerator codes;
