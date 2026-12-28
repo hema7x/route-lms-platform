@@ -2,6 +2,7 @@ package com.route.lms.common.error;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -29,7 +30,9 @@ public class GlobalExceptionHandler {
     @ExceptionHandler
     ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException e, HttpServletRequest request) {
         List<ErrorResponse.FieldError> fieldErrors = e.getBindingResult().getFieldErrors().stream()
-                .map(error -> new ErrorResponse.FieldError(error.getField(), error.getDefaultMessage()))
+                .map(error -> new ErrorResponse.FieldError(error.getField(),
+                        // A failed conversion has a default message full of Java class names.
+                        error.isBindingFailure() ? "has an invalid value" : error.getDefaultMessage()))
                 .toList();
         return build(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "The request is not valid", request, fieldErrors);
     }
@@ -37,6 +40,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
     ResponseEntity<ErrorResponse> handleUnreadable(Exception e, HttpServletRequest request) {
         return build(HttpStatus.BAD_REQUEST, "MALFORMED_REQUEST", "The request could not be read", request, null);
+    }
+
+    /** Two requests raced past a check and a database constraint stopped the second one. */
+    @ExceptionHandler
+    ResponseEntity<ErrorResponse> handleConflict(DataIntegrityViolationException e, HttpServletRequest request) {
+        log.warn("Constraint violation on {} {}", request.getMethod(), request.getRequestURI(), e);
+        return build(HttpStatus.CONFLICT, "CONFLICT", "The request conflicts with existing data", request, null);
     }
 
     @ExceptionHandler
