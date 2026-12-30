@@ -60,4 +60,8 @@ public class LessonChunkDao {
     private static SqlParameterValue vector(float[] values) {
         return new SqlParameterValue(OracleTypes.VECTOR_FLOAT32, values);
     }
+
+    public void deleteByLesson(Long lessonId) {
+        jdbc.update("DELETE FROM lesson_chunks WHERE lesson_id = ?", lessonId);
+    }
 }

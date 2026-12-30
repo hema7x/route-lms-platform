@@ -17,6 +17,10 @@ import com.route.lms.enrollment.event.EnrollmentConfirmed;
 import com.route.lms.enrollment.repository.CountById;
 import com.route.lms.enrollment.repository.EnrollmentRepository;
 import com.route.lms.enrollment.repository.LessonProgressRepository;
+import com.route.lms.notification.entity.NotificationType;
+import com.route.lms.notification.service.NotificationService;
+import com.route.lms.payment.entity.PaymentStatus;
+import com.route.lms.payment.repository.PaymentRepository;
 import com.route.lms.user.entity.User;
 import com.route.lms.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -40,18 +44,39 @@ public class EnrollmentService {
 
     private final EnrollmentRepository enrollments;
     private final LessonProgressRepository lessonProgress;
+    private final PaymentRepository payments;
     private final CohortService cohortService;
     private final UserRepository users;
     private final ApplicationEventPublisher events;
+    private final NotificationService notifications;
 
     @Retryable(includes = OptimisticLockingFailureException.class, maxRetries = 1)
     @Transactional
     public EnrollmentResponse enroll(Long cohortId, Long studentId) {
         Cohort cohort = cohortService.getForEnrollment(cohortId);
+        requireCanJoin(cohort, studentId);
+        if (cohort.getCourse().getPrice().signum() > 0) {
+            throw new ApiException(HttpStatus.PAYMENT_REQUIRED, "PAYMENT_REQUIRED",
+                    "Pay for this course and send the receipt first");
+        }
+        return join(cohort, studentId);
+    }
+
+    @Transactional
+    public EnrollmentResponse enrollPaid(Long cohortId, Long studentId) {
+        Cohort cohort = cohortService.getForEnrollment(cohortId);
+        cohortService.requireNotEnded(cohort);
+        if (enrollments.existsByStudentIdAndCohortId(studentId, cohortId)) {
+            throw alreadyEnrolled();
+        }
+        return join(cohort, studentId);
+    }
+
+    public void requireCanJoin(Cohort cohort, Long studentId) {
         if (cohort.getStatus() != CohortStatus.OPEN) {
             throw new ApiException(HttpStatus.CONFLICT, "COHORT_NOT_OPEN", "This cohort is not open for enrollment");
         }
-        if (enrollments.existsByStudentIdAndCohortId(studentId, cohortId)) {
+        if (enrollments.existsByStudentIdAndCohortId(studentId, cohort.getId())) {
             throw alreadyEnrolled();
         }
         Course prerequisite = cohort.getCourse().getPrerequisite();
@@ -60,14 +85,19 @@ public class EnrollmentService {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "PREREQUISITE_NOT_MET",
                     "You must pass the prerequisite course first");
         }
-        if (enrollments.countByCohortIdAndStatus(cohortId, EnrollmentStatus.ACTIVE) >= cohort.getCapacity()) {
+        if (enrollments.countByCohortIdAndStatus(cohort.getId(), EnrollmentStatus.ACTIVE)
+                + payments.countByCohortIdAndStatus(cohort.getId(), PaymentStatus.PENDING) >= cohort.getCapacity()) {
             throw new ApiException(HttpStatus.CONFLICT, "COHORT_FULL", "This cohort has no free seats");
         }
+    }
 
+    private EnrollmentResponse join(Cohort cohort, Long studentId) {
         User student = users.findById(studentId).orElseThrow();
         Enrollment enrollment = save(Enrollment.builder().student(student).cohort(cohort).build());
         events.publishEvent(new EnrollmentConfirmed(enrollment.getId(), student.getFullName(),
                 student.getEmail(), cohort.getCourse().getTitle(), cohort.getName()));
+        notifications.send(cohort.getCourse().getInstructor(), NotificationType.OTHER,
+                student.getFullName() + " joined " + cohort.getCourse().getTitle() + ".", "/groups/" + cohort.getId());
         return EnrollmentResponse.from(enrollment);
     }
 

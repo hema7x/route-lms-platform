@@ -11,6 +11,8 @@ logging:
   level:
     org.hibernate.session.metrics: warn
 app:
+  files:
+    path: ./target/test-files
   jwt:
     secret: tests-only-secret-of-more-than-32-characters
   assistant:

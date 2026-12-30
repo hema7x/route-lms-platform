@@ -40,7 +40,7 @@ public class LeaderboardService {
                 .sorted(BEST_FIRST).limit(SIZE).toList();
         return IntStream.range(0, best.size())
                 .mapToObj(i -> new LeaderboardEntry(i + 1, best.get(i).getStudent().getFullName(),
-                        best.get(i).getFinalGrade()))
+                        best.get(i).getFinalGrade(), best.get(i).getStudent().getId().equals(user.id())))
                 .toList();
     }
 }

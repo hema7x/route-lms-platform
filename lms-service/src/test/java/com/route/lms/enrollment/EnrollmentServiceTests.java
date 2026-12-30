@@ -13,6 +13,9 @@ import com.route.lms.enrollment.repository.EnrollmentRepository;
 import com.route.lms.enrollment.repository.LessonProgressRepository;
 import com.route.lms.enrollment.service.EnrollmentService;
 import com.route.lms.enrollment.service.Progress;
+import com.route.lms.notification.service.NotificationService;
+import com.route.lms.payment.entity.PaymentStatus;
+import com.route.lms.payment.repository.PaymentRepository;
 import com.route.lms.user.entity.User;
 import com.route.lms.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +29,7 @@ import org.mockito.quality.Strictness;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,9 +49,11 @@ class EnrollmentServiceTests {
 
     @Mock EnrollmentRepository enrollments;
     @Mock LessonProgressRepository lessonProgress;
+    @Mock PaymentRepository payments;
     @Mock CohortService cohortService;
     @Mock UserRepository users;
     @Mock ApplicationEventPublisher events;
+    @Mock NotificationService notifications;
     @InjectMocks EnrollmentService service;
 
     private Cohort cohort;
@@ -107,6 +113,18 @@ class EnrollmentServiceTests {
     void rule4CohortMustHaveAFreeSeat() {
         activeEnrollments(2);
         assertRejected(HttpStatus.CONFLICT, "COHORT_FULL");
+    }
+
+    @Test
+    void aWaitingPaymentHoldsASeat() {
+        when(payments.countByCohortIdAndStatus(COHORT, PaymentStatus.PENDING)).thenReturn(1L);
+        assertRejected(HttpStatus.CONFLICT, "COHORT_FULL");
+    }
+
+    @Test
+    void aPaidCourseCannotBeJoinedDirectly() {
+        cohort.getCourse().setPrice(new BigDecimal("500"));
+        assertRejected(HttpStatus.PAYMENT_REQUIRED, "PAYMENT_REQUIRED");
     }
 
     @Test

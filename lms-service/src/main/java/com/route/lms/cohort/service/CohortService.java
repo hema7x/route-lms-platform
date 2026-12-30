@@ -35,6 +35,7 @@ public class CohortService {
                 .startDate(request.startDate())
                 .endDate(request.endDate())
                 .capacity(request.capacity())
+                .meets(request.meets() == null || request.meets().isBlank() ? null : request.meets().strip())
                 .build()));
     }
 

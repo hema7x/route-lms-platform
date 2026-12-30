@@ -30,11 +30,17 @@ spring:
       mail.smtp.connectiontimeout: 3000
       mail.smtp.timeout: 5000
       mail.smtp.writetimeout: 5000
+  servlet:
+    multipart:
+      max-file-size: 500MB
+      max-request-size: 501MB
   sql:
     init:
       mode: always
   jpa:
     open-in-view: false
+    properties:
+      hibernate.default_batch_fetch_size: 50
     hibernate:
       ddl-auto: validate
 
@@ -48,6 +54,9 @@ app:
     access-token-ttl: 15m
     refresh-token-ttl: 7d
   public-url: ${LMS_PUBLIC_URL:http://localhost:8080}
+  frontend-url: ${LMS_FRONTEND_URL:http://localhost:4200}
+  files:
+    path: ${LMS_FILES_PATH:./data/files}
   mail:
     from: ${LMS_MAIL_FROM:no-reply@route.test}
   assistant:
@@ -58,4 +67,4 @@ app:
     questions-per-hour: 10
     parallel-drafts: 5
   cors:
-    allowed-origin: ${LMS_CORS_ORIGIN:http://localhost:3000}
+    allowed-origin: ${LMS_CORS_ORIGIN:http://localhost:4200}

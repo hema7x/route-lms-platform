@@ -10,8 +10,7 @@ import com.route.lms.course.entity.CourseStatus;
 import com.route.lms.course.entity.Lesson;
 import com.route.lms.course.repository.CourseRepository;
 import com.route.lms.course.repository.LessonRepository;
-import com.route.lms.enrollment.entity.EnrollmentStatus;
-import com.route.lms.enrollment.repository.EnrollmentRepository;
+import com.route.lms.lesson.service.LessonAccess;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,7 +23,7 @@ public class QuestionService {
 
     private final LessonRepository lessons;
     private final CourseRepository courses;
-    private final EnrollmentRepository enrollments;
+    private final LessonAccess access;
     private final QuestionRateLimiter rateLimiter;
     private final CourseSearchService search;
     private final AssistantClient assistant;
@@ -50,10 +49,6 @@ public class QuestionService {
     }
 
     private void requireEnrollment(Long studentId, Long courseId) {
-        if (!enrollments.existsByStudentIdAndCohortCourseIdAndStatusNot(studentId, courseId,
-                EnrollmentStatus.WITHDRAWN)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "NOT_ENROLLED",
-                    "You need an enrollment in a cohort of this course");
-        }
+        access.requireStudent(studentId, courseId);
     }
 }

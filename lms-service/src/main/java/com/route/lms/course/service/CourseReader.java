@@ -22,7 +22,7 @@ public class CourseReader {
         return courses.findWithDetailsById(id).map(CourseDetailsResponse::from).orElseThrow(CourseReader::notFound);
     }
 
-    static ApiException notFound() {
+    public static ApiException notFound() {
         return new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Course not found");
     }
 }

@@ -1,6 +1,13 @@
 package com.route.lms.user.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -41,4 +48,31 @@ public class User {
     @Builder.Default
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private AccountStatus status = AccountStatus.ACTIVE;
+
+    @Column(length = 300)
+    private String bio;
+
+    @Column(length = 36)
+    private String photoKey;
+
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean emailGrades = true;
+
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean emailNews = true;
+
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean emailPosts = true;
+
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean emailDue = true;
 }

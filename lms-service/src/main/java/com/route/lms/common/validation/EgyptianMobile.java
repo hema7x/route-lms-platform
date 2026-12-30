@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
 @Constraint(validatedBy = EgyptianMobile.Validator.class)
 public @interface EgyptianMobile {
 
-    String message() default "must be an Egyptian mobile number, for example 01012345678";
+    String message() default "must be an Egyptian mobile number, for example 01012345678 or +201012345678";
 
     Class<?>[] groups() default {};
 
@@ -28,9 +28,13 @@ public @interface EgyptianMobile {
 
         private static final Pattern MOBILE = Pattern.compile("01[0125][0-9]{8}");
 
+        public static String normalize(String value) {
+            return value == null ? null : value.replaceAll("[\\s()-]", "").replaceFirst("^(\\+|00)?200?(?=1)", "0");
+        }
+
         @Override
         public boolean isValid(String value, ConstraintValidatorContext context) {
-            return value == null || MOBILE.matcher(value).matches();
+            return value == null || MOBILE.matcher(normalize(value)).matches();
         }
     }
 }

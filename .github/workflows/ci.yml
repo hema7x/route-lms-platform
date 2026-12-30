@@ -26,3 +26,21 @@ jobs:
         run: docker build -t route-lms/assistant-service assistant-service
       - name: Build the gateway-service image
         run: docker build -t route-lms/gateway-service gateway-service
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: route-lms-frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: route-lms-frontend/package-lock.json
+      - run: npm ci
+      - run: npm test -- --watch=false
+      - name: Build the frontend image
+        run: docker build -t route-lms/frontend .

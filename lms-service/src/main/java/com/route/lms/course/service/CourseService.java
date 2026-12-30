@@ -16,10 +16,12 @@ import com.route.lms.course.entity.Lesson;
 import com.route.lms.course.repository.CourseRepository;
 import com.route.lms.course.repository.CourseSpecifications;
 import com.route.lms.course.repository.LessonRepository;
+import com.route.lms.enrollment.repository.EnrollmentRepository;
 import com.route.lms.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -38,6 +40,8 @@ public class CourseService {
     private final UserRepository users;
     private final TagService tagService;
     private final CourseReader reader;
+    private final CourseCards cards;
+    private final EnrollmentRepository enrollments;
 
     @Transactional
     public CourseDetailsResponse create(CourseRequest request, AuthenticatedUser user) {
@@ -102,11 +106,12 @@ public class CourseService {
         if (course.status() == CourseStatus.DRAFT && !user.canManageCourseOf(course.instructorId())) {
             throw CourseReader.notFound();
         }
-        return course;
+        return user.canManageCourseOf(course.instructorId()) || enrollments.canStudy(user.id(), id)
+                ? course : course.withoutContent();
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<CourseSummaryResponse> search(CourseSearch search) {
+    public PageResponse<CourseSummaryResponse> search(CourseSearch search, Long userId) {
         Specification<Course> filter = CourseSpecifications.hasStatus(CourseStatus.PUBLISHED);
         if (StringUtils.hasText(search.q())) {
             filter = filter.and(CourseSpecifications.titleContains(search.q().strip()));
@@ -117,11 +122,22 @@ public class CourseService {
         if (StringUtils.hasText(search.tag())) {
             filter = filter.and(CourseSpecifications.hasTag(TagService.normalize(search.tag())));
         }
+        if (Boolean.TRUE.equals(search.saved())) {
+            filter = filter.and(CourseSpecifications.savedBy(userId));
+        }
+        if (search.sort().equals("rating")) {
+            filter = filter.and(CourseSpecifications.bestRatedFirst());
+            return page(courses.findAll(filter, PageRequest.of(search.page(), search.size())), userId);
+        }
         Sort sort = search.sort().equals("title")
                 ? Sort.by(Sort.Order.asc("title").ignoreCase(), Sort.Order.asc("id"))
                 : Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
-        return PageResponse.from(courses.findAll(filter, PageRequest.of(search.page(), search.size(), sort))
-                .map(CourseSummaryResponse::from));
+        return page(courses.findAll(filter, PageRequest.of(search.page(), search.size(), sort)), userId);
+    }
+
+    private PageResponse<CourseSummaryResponse> page(Page<Course> page, Long userId) {
+        return new PageResponse<>(cards.describe(page.getContent(), userId), page.getNumber(), page.getSize(),
+                page.getTotalElements(), page.getTotalPages());
     }
 
     private void apply(CourseRequest request, Course course) {
@@ -130,6 +146,12 @@ public class CourseService {
         course.setLevel(request.level());
         course.setPrerequisite(findPrerequisite(request.prerequisiteId(), course));
         course.setTags(tagService.findOrCreate(request.tags()));
+        course.setLearn(request.learn());
+        course.setCover(request.cover());
+        course.setPrice(request.price());
+        course.setAbout(request.about());
+        course.setAudience(request.audience());
+        course.setRequirements(request.requirements());
     }
 
     private Course findPrerequisite(Long prerequisiteId, Course course) {

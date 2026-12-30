@@ -45,9 +45,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private void authenticate(Jwt jwt) {
         Role role = Role.valueOf(jwt.getClaimAsString("role"));
         AuthenticatedUser user = new AuthenticatedUser(Long.valueOf(jwt.getSubject()), role);
+        List<SimpleGrantedAuthority> authorities = Boolean.TRUE.equals(jwt.getClaimAsBoolean("pending"))
+                ? List.of() : List.of(new SimpleGrantedAuthority("ROLE_" + role));
         SecurityContext context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(new UsernamePasswordAuthenticationToken(
-                user, null, List.of(new SimpleGrantedAuthority("ROLE_" + role))));
+        context.setAuthentication(new UsernamePasswordAuthenticationToken(user, null, authorities));
         SecurityContextHolder.setContext(context);
     }
 }

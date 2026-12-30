@@ -2,7 +2,17 @@ package com.route.lms.enrollment.entity;
 
 import com.route.lms.cohort.entity.Cohort;
 import com.route.lms.user.entity.User;
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -44,4 +54,8 @@ public class Enrollment {
 
     @Column(precision = 5, scale = 2)
     private BigDecimal finalGrade;
+
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean accessActive = true;
 }

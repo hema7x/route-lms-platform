@@ -8,4 +8,8 @@ public record LessonResponse(Long id, String title, String content, Integer orde
         return new LessonResponse(lesson.getId(), lesson.getTitle(), lesson.getContent(), lesson.getOrderIndex(),
                 lesson.getDurationMinutes());
     }
+
+    public LessonResponse withoutContent() {
+        return new LessonResponse(id, title, null, orderIndex, durationMinutes);
+    }
 }

@@ -80,6 +80,7 @@ class CourseCacheTests {
     }
 
     private static CourseRequest request(String title) {
-        return new CourseRequest(title, "d", CourseLevel.BEGINNER, null, List.of());
+        return new CourseRequest(title, "d", CourseLevel.BEGINNER, null, List.of(), List.of(), null, null,
+                null, null, null);
     }
 }

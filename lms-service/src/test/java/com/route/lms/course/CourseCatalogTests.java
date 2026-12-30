@@ -124,6 +124,22 @@ class CourseCatalogTests {
     }
 
     @Test
+    void priceAndFullDescriptionAreSavedAndChecked() throws Exception {
+        int id = createdId("Zz Catalog P");
+        String full = "{\"title\":\"Zz Catalog P\",\"description\":\"d\",\"level\":\"BEGINNER\",\"price\":%s,"
+                + "\"about\":\" All of it \",\"audience\":[\"Beginners\"],\"requirements\":[\"A laptop\"]}";
+        call(HttpMethod.GET, "/" + id, owner, null).andExpect(jsonPath("$.price").value(0))
+                .andExpect(jsonPath("$.about").isEmpty()).andExpect(jsonPath("$.audience").isEmpty());
+        call(HttpMethod.PUT, "/" + id, owner, full.formatted("-1")).andExpect(status().isBadRequest());
+        call(HttpMethod.PUT, "/" + id, owner, full.formatted("10.999")).andExpect(status().isBadRequest());
+        call(HttpMethod.PUT, "/" + id, owner, full.formatted("1200.50")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.price").value(1200.5))
+                .andExpect(jsonPath("$.about").value("All of it"))
+                .andExpect(jsonPath("$.audience[0]").value("Beginners"))
+                .andExpect(jsonPath("$.requirements[0]").value("A laptop"));
+    }
+
+    @Test
     void detailsOrderLessonsAndHideDrafts() throws Exception {
         int id = createdId("Zz Catalog H");
         lesson(owner, id, 2);

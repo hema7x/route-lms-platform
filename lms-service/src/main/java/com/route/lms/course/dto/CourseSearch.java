@@ -11,7 +11,8 @@ public record CourseSearch(
         String tag,
         @Min(0) Integer page,
         @Min(1) @Max(50) Integer size,
-        @Pattern(regexp = "title|newest", message = "must be title or newest") String sort) {
+        @Pattern(regexp = "title|newest|rating", message = "must be title, newest or rating") String sort,
+        Boolean saved) {
 
     public CourseSearch {
         page = page == null ? 0 : page;

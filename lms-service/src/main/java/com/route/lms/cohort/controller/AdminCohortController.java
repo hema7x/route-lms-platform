@@ -4,10 +4,13 @@ import com.route.lms.cohort.dto.ChangeCohortStatusRequest;
 import com.route.lms.cohort.dto.CohortResponse;
 import com.route.lms.cohort.dto.CreateCohortRequest;
 import com.route.lms.cohort.service.CohortService;
+import com.route.lms.cohort.service.GroupService;
+import com.route.lms.common.security.AuthenticatedUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminCohortController {
 
     private final CohortService cohortService;
+    private final GroupService groupService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -31,7 +35,8 @@ public class AdminCohortController {
     }
 
     @PatchMapping("/{id}/status")
-    public CohortResponse changeStatus(@PathVariable Long id, @Valid @RequestBody ChangeCohortStatusRequest request) {
-        return cohortService.changeStatus(id, request.status());
+    public CohortResponse changeStatus(@PathVariable Long id, @Valid @RequestBody ChangeCohortStatusRequest request,
+                                       @AuthenticationPrincipal AuthenticatedUser user) {
+        return groupService.changeStatus(id, request.status(), user);
     }
 }

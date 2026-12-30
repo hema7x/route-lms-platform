@@ -6,11 +6,11 @@ import com.route.lms.cohort.entity.CohortStatus;
 import java.time.LocalDate;
 
 public record CohortResponse(Long id, Long courseId, String courseTitle, String name, LocalDate startDate,
-                             LocalDate endDate, Integer capacity, CohortStatus status) {
+                             LocalDate endDate, Integer capacity, CohortStatus status, String meets) {
 
     public static CohortResponse from(Cohort cohort) {
         return new CohortResponse(cohort.getId(), cohort.getCourse().getId(), cohort.getCourse().getTitle(),
                 cohort.getName(), cohort.getStartDate(), cohort.getEndDate(), cohort.getCapacity(),
-                cohort.getStatus());
+                cohort.getStatus(), cohort.getMeets());
     }
 }

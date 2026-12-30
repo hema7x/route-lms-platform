@@ -15,7 +15,8 @@ public record CreateCohortRequest(
         @NotBlank @Size(max = 150) String name,
         @NotNull LocalDate startDate,
         @NotNull LocalDate endDate,
-        @NotNull @Min(1) @Max(200) Integer capacity) {
+        @NotNull @Min(1) @Max(200) Integer capacity,
+        @Size(max = 150) String meets) {
 
     @JsonIgnore
     @AssertTrue(message = "endDate must be after startDate")

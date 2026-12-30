@@ -1,6 +1,17 @@
 package com.route.lms.assignment.dto;
 
-import jakarta.validation.constraints.NotBlank;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.validation.constraints.AssertTrue;
 
-public record SubmitRequest(@NotBlank String content) {
+public record SubmitRequest(String content, Long fileId) {
+
+    @JsonIgnore
+    @AssertTrue(message = "write an answer or attach a file")
+    public boolean isNotEmpty() {
+        return fileId != null || content != null && !content.isBlank();
+    }
+
+    public String text() {
+        return content == null || content.isBlank() ? "See the attached file." : content;
+    }
 }

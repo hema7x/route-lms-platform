@@ -17,7 +17,8 @@ public record CreateAssignmentRequest(
         @NotNull @Min(1) @Max(999) Integer maxScore,
         @NotNull LocalDateTime dueAt,
         @NotNull LatePolicy latePolicy,
-        @Min(0) @Max(50) Integer penaltyPercent) {
+        @Min(0) @Max(50) Integer penaltyPercent,
+        Long fileId) {
 
     @JsonIgnore
     @AssertTrue(message = "penaltyPercent is required when latePolicy is FIXED_PENALTY")

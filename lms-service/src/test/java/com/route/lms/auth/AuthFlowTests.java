@@ -176,10 +176,10 @@ class AuthFlowTests {
 
     @Test
     void corsAllowsOnlyTheConfiguredOrigin() throws Exception {
-        mvc.perform(options("/api/v1/auth/login").header("Origin", "http://localhost:3000")
+        mvc.perform(options("/api/v1/auth/login").header("Origin", "http://localhost:4200")
                         .header("Access-Control-Request-Method", "POST"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:3000"));
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:4200"));
         mvc.perform(options("/api/v1/auth/login").header("Origin", "http://evil.test")
                         .header("Access-Control-Request-Method", "POST"))
                 .andExpect(status().isForbidden());

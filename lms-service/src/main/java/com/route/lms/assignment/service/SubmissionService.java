@@ -14,6 +14,11 @@ import com.route.lms.common.error.ApiException;
 import com.route.lms.common.security.AuthenticatedUser;
 import com.route.lms.enrollment.entity.EnrollmentStatus;
 import com.route.lms.enrollment.repository.EnrollmentRepository;
+import com.route.lms.file.service.FileLinks;
+import com.route.lms.file.service.FileService;
+import com.route.lms.lesson.service.LessonAccess;
+import com.route.lms.notification.entity.NotificationType;
+import com.route.lms.notification.service.NotificationService;
 import com.route.lms.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -34,17 +39,20 @@ public class SubmissionService {
     private final UserRepository users;
     private final CohortService cohortService;
     private final LatePolicyFactory latePolicies;
+    private final FileService files;
+    private final FileLinks links;
+    private final NotificationService notifications;
 
     @Transactional
     public SubmissionResponse submit(Long assignmentId, SubmitRequest request, Long studentId) {
         Assignment assignment = assignments.findWithCohortById(assignmentId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ASSIGNMENT_NOT_FOUND",
                         "Assignment not found"));
-        if (!enrollments.existsByStudentIdAndCohortIdAndStatus(studentId, assignment.getCohort().getId(),
-                EnrollmentStatus.ACTIVE)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "NOT_ENROLLED",
-                    "You need an active enrollment in this cohort");
-        }
+        LessonAccess.requireNotPaused(enrollments
+                .findByStudentIdAndCohortId(studentId, assignment.getCohort().getId())
+                .filter(enrollment -> enrollment.getStatus() == EnrollmentStatus.ACTIVE)
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "NOT_ENROLLED",
+                        "You need an active enrollment in this cohort")));
         cohortService.requireNotEnded(assignment.getCohort());
         if (submissions.existsByAssignmentIdAndStudentId(assignmentId, studentId)) {
             throw alreadySubmitted();
@@ -56,12 +64,17 @@ public class SubmissionService {
         }
         Submission submission = Submission.builder().assignment(assignment)
                 .student(users.findById(studentId).orElseThrow())
-                .content(request.content()).submittedAt(now).late(late).build();
+                .content(request.text()).submittedAt(now).late(late)
+                .file(files.claim(request.fileId(), studentId)).build();
         try {
-            return SubmissionResponse.forStudent(submissions.saveAndFlush(submission));
+            submissions.saveAndFlush(submission);
         } catch (DataIntegrityViolationException e) {
             throw alreadySubmitted();
         }
+        notifications.send(assignment.getCohort().getCourse().getInstructor(), NotificationType.OTHER,
+                submission.getStudent().getFullName() + " submitted " + assignment.getTitle() + ".",
+                "/assignments/" + assignmentId + "?submission=" + submission.getId());
+        return SubmissionResponse.forStudent(submission, links.link(submission.getFile()));
     }
 
     @Transactional
@@ -82,17 +95,21 @@ public class SubmissionService {
                 : score);
         submission.setFeedback(request.feedback());
         submission.setStatus(SubmissionStatus.GRADED);
-        return SubmissionResponse.from(submission);
+        notifications.send(submission.getStudent(), NotificationType.GRADE,
+                assignment.getTitle() + " is graded: "
+                        + submission.getFinalScore().stripTrailingZeros().toPlainString() + " of "
+                        + assignment.getMaxScore() + ".", "/assignments/" + assignment.getId());
+        return SubmissionResponse.from(submission, links.link(submission.getFile()));
     }
 
     @Transactional(readOnly = true)
     public SubmissionResponse view(Long id, AuthenticatedUser user) {
         Submission submission = submissions.findWithCourseById(id).orElseThrow(SubmissionService::notFound);
         if (submission.getStudent().getId().equals(user.id())) {
-            return SubmissionResponse.forStudent(submission);
+            return SubmissionResponse.forStudent(submission, links.link(submission.getFile()));
         }
         if (user.canManageCourseOf(instructorOf(submission))) {
-            return SubmissionResponse.from(submission);
+            return SubmissionResponse.from(submission, links.link(submission.getFile()));
         }
         throw notFound();
     }

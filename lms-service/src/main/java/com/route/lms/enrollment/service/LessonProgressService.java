@@ -10,6 +10,7 @@ import com.route.lms.enrollment.entity.EnrollmentStatus;
 import com.route.lms.enrollment.entity.LessonProgress;
 import com.route.lms.enrollment.repository.EnrollmentRepository;
 import com.route.lms.enrollment.repository.LessonProgressRepository;
+import com.route.lms.lesson.service.LessonAccess;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
@@ -35,6 +36,7 @@ public class LessonProgressService {
         if (enrollment.getStatus() != EnrollmentStatus.ACTIVE) {
             throw new ApiException(HttpStatus.CONFLICT, "ENROLLMENT_NOT_ACTIVE", "This enrollment is not active");
         }
+        LessonAccess.requireNotPaused(enrollment);
         if (enrollment.getCohort().getStatus() != CohortStatus.IN_PROGRESS) {
             throw new ApiException(HttpStatus.CONFLICT, "COHORT_NOT_IN_PROGRESS", "This cohort is not in progress");
         }

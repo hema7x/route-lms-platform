@@ -16,6 +16,8 @@ import com.route.lms.common.error.ApiException;
 import com.route.lms.enrollment.entity.Enrollment;
 import com.route.lms.enrollment.entity.EnrollmentStatus;
 import com.route.lms.enrollment.repository.EnrollmentRepository;
+import com.route.lms.notification.entity.NotificationType;
+import com.route.lms.notification.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -41,6 +43,7 @@ public class CohortClosingService {
     private final GradeCalculator gradeCalculator;
     private final VerificationCodeGenerator codes;
     private final ApplicationEventPublisher events;
+    private final NotificationService notifications;
 
     @Transactional
     public CloseCohortResponse close(Long cohortId) {
@@ -66,6 +69,8 @@ public class CohortClosingService {
                 passed++;
             } else {
                 enrollment.setStatus(EnrollmentStatus.FAILED);
+                notifications.send(enrollment.getStudent(), NotificationType.GRADE,
+                        cohort.getCourse().getTitle() + " has ended. Your final grade is " + grade + ".", "/home");
             }
         }
         cohort.setStatus(CohortStatus.COMPLETED);
@@ -73,11 +78,15 @@ public class CohortClosingService {
     }
 
     private void issueCertificate(Enrollment enrollment) {
+        String title = enrollment.getCohort().getCourse().getTitle();
         Certificate certificate = certificates.save(Certificate.builder()
                 .enrollment(enrollment)
                 .verificationCode(codes.generate())
                 .finalGrade(enrollment.getFinalGrade())
                 .build());
+        notifications.send(enrollment.getStudent(), NotificationType.OTHER, "You passed " + title + " with "
+                + enrollment.getFinalGrade() + ". Your certificate is ready.",
+                "/certificates/" + certificate.getVerificationCode());
         events.publishEvent(new CertificateIssued(certificate.getVerificationCode(),
                 enrollment.getStudent().getFullName(), enrollment.getStudent().getEmail(),
                 enrollment.getCohort().getCourse().getTitle(),

@@ -2,6 +2,7 @@ package com.route.lms.auth.service;
 
 import com.route.lms.common.config.JwtProperties;
 import com.route.lms.common.error.ApiException;
+import com.route.lms.user.entity.AccountStatus;
 import com.route.lms.user.entity.RefreshToken;
 import com.route.lms.user.entity.User;
 import com.route.lms.user.repository.RefreshTokenRepository;
@@ -30,13 +31,14 @@ public class TokenService {
     private final JwtEncoder jwtEncoder;
     private final JwtProperties properties;
     private final RefreshTokenRepository refreshTokens;
-    private final SecureRandom random = new SecureRandom();
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     public String issueAccessToken(User user) {
         Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .subject(user.getId().toString())
                 .claim("role", user.getRole().name())
+                .claim("pending", user.getStatus() == AccountStatus.PENDING)
                 .issuedAt(now)
                 .expiresAt(now.plus(properties.accessTokenTtl()))
                 .build();
@@ -49,9 +51,7 @@ public class TokenService {
     }
 
     public String issueRefreshToken(User user) {
-        byte[] bytes = new byte[32];
-        random.nextBytes(bytes);
-        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        String token = randomToken();
         refreshTokens.save(RefreshToken.builder()
                 .token(hash(token))
                 .user(user)
@@ -72,7 +72,13 @@ public class TokenService {
         refreshTokens.revokeAllOf(userId);
     }
 
-    private static String hash(String token) {
+    static String randomToken() {
+        byte[] bytes = new byte[32];
+        RANDOM.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    static String hash(String token) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);

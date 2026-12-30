@@ -35,8 +35,9 @@ public class CourseController {
     private final CourseService courseService;
 
     @GetMapping
-    public PageResponse<CourseSummaryResponse> search(@Valid @ParameterObject CourseSearch search) {
-        return courseService.search(search);
+    public PageResponse<CourseSummaryResponse> search(@Valid @ParameterObject CourseSearch search,
+                                                      @AuthenticationPrincipal AuthenticatedUser user) {
+        return courseService.search(search, user.id());
     }
 
     @GetMapping("/{id}")
