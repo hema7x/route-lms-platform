@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>try{document.documentElement.dataset.mode=localStorage.getItem('route-lms-theme')||'light'}catch{}</script>
 <title>Route LMS</title>
-<meta name="claude:search" content="A clickable prototype of a learning management website with sample data. It opens on a logo screen with log in and register, then a student, instructor or administrator joins groups, finishes lessons, submits and grades assignments, and verifies certificates. Navy sidebar, illustrated course cards and metro-line motifs. Also: LMS mock-up, e-learning site demo.">
+<meta name="description" content="A clickable prototype of a learning management website with sample data. It opens on a logo screen with log in and register, then a student, instructor or administrator joins groups, finishes lessons, submits and grades assignments, and verifies certificates. Navy sidebar, illustrated course cards and metro-line motifs. Also: LMS mock-up, e-learning site demo.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">
 <style>
@@ -656,8 +656,7 @@ Object.assign(sel,{ag:''});delete NEED.assignments;NEED.setwork='INSTRUCTOR';
 Object.assign(PARENT,{setwork:'assignments',grade:'assignments'});
 NAV.INSTRUCTOR.splice(3,0,['assignments','Assignments']);
 const start=d=>{let x=d?.S;if(!x)try{x=JSON.parse(localStorage.getItem(KEY))}catch{}S=x?.courses?x:seed();S.msgs??=seed().msgs;S.reports??=seed().reports;if(!S.x5){S.x5=1;const T=864e5,at=new Date();at.setHours(23,59,0,0);const add=(aid,uid,score,late,fb)=>{const a=S.asg.find(x=>x.id===aid);if(!S.subs.some(x=>x.aid===aid&&x.uid===uid))S.subs.push({id:9000+aid*50+uid,aid,uid,at:a.due+(late?36e5:-9e6),late:!!late,text:aid===5?'class Account {\n  private double balance;\n  void deposit(double x) { balance += x; }\n}':'SELECT s.name, c.title\nFROM students s LEFT JOIN enrollments e ON e.student_id = s.id\nLEFT JOIN courses c ON c.id = e.course_id;',score,final:late?Math.round(score*(100-a.pen))/100:score,fb,draft:''})};add(1,6,88,0,'Clear queries and a good explanation.');add(1,9,64,0,'Two of the joins return duplicate rows.');const c5=S.cohorts.find(c=>c.name==='October 2026'&&S.courses.find(x=>x.id===c.cid).title==='Java Fundamentals');if(c5){S.asg.push({id:5,co:c5.id,title:'Model a bank account',desc:'Write a class with deposit and withdraw, and stop the balance from going below zero.',max:100,due:at.getTime()-40*T,pol:'FIXED_PENALTY',pen:10});S.enr.filter(e=>e.co===c5.id&&e.grade!=null).forEach(e=>add(5,e.uid,Math.round(e.grade),0,e.grade>=60?'Good structure and names.':'The balance can still go below zero.'))}}if(!d?.S)try{if(!sessionStorage.getItem(KEY)){S.uid=null;sessionStorage.setItem(KEY,'1');if(where()[0]!=='verify')history.replaceState(null,'','#login')}}catch{}keep=d?.k||{};draw();keep={}};
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,k:Object.fromEntries([...document.querySelectorAll('#app :is(input:not([type=password]),textarea,select)')].map(i=>[i.id,i.value]))}));
-hot?.ready?hot.ready(start):start(hot?.data);
+start();
 }
 </script>
 </body>
